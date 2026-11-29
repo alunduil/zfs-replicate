@@ -3,7 +3,7 @@
 import itertools
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum, auto
+from enum import StrEnum, auto
 from typing import Any, Generic, TypeVar, assert_never
 
 from ..filesystem import FileSystem
@@ -19,8 +19,12 @@ from .type import (
 Key = TypeVar("Key")
 
 
-class Action(Enum):
-    """What a task does, coarse enough to group the two destroys together."""
+class Action(StrEnum):
+    """What a task does, coarse enough to group the two destroys together.
+
+    The plan prints each member as its value, so the values are the plain
+    words a reader sees: ``create``, ``destroy`` and ``send``.
+    """
 
     CREATE = auto()
     DESTROY = auto()
