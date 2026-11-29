@@ -1,7 +1,8 @@
 """Common List Functions."""
 
 from collections.abc import Sequence
-from typing import Generic, NamedTuple, TypeVar
+from dataclasses import dataclass
+from typing import Generic, TypeVar
 
 __all__ = ("Venn", "inits", "venn")
 
@@ -19,7 +20,8 @@ def inits(elements: Sequence[T]) -> Sequence[Sequence[T]]:
     return [elements[:n] for n in range(len(elements) + 1)]
 
 
-class Venn(NamedTuple, Generic[T]):
+@dataclass(frozen=True)
+class Venn(Generic[T]):
     """The three groups of a venn diagram of two lists.
 
     ``left_only`` holds the elements of the left list that the right list
