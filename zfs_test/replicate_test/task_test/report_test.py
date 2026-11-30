@@ -35,6 +35,37 @@ class TestReport:
         result = report(tasks)
         assert result != ""
 
+    def test_actions_are_named_in_plain_words(self) -> None:
+        """The plan names each action as a plain word, with no enum prefix."""
+        created = filesystem("backup/pool/a")
+        sent = filesystem("backup")
+        destroyed = filesystem("backup/pool/b")
+        source = filesystem("pool/a")
+        tasks: list[Task] = [
+            CreateFilesystem(filesystem=created),
+            SendSnapshot(
+                filesystem=sent,
+                snapshot=Snapshot(filesystem=source, name="s0", previous=None, timestamp=0),
+            ),
+            DestroySnapshot(
+                filesystem=destroyed,
+                snapshot=Snapshot(filesystem=destroyed, name="stale", previous=None, timestamp=0),
+            ),
+        ]
+
+        result = report(tasks)
+
+        assert result == (
+            "\nfilesystem: backup/pool/a\n"
+            " - action: create\n"
+            "\nfilesystem: backup\n"
+            " - action: send\n"
+            "    - snapshot: pool/a@s0\n"
+            "\nfilesystem: backup/pool/b\n"
+            " - action: destroy\n"
+            "    - snapshot: backup/pool/b@stale\n"
+        )
+
     def test_more_action_runs_than_the_limit_are_counted(self) -> None:
         """Past the action limit, the report counts actions instead of naming them."""
         fs = filesystem("pool/alternating")
