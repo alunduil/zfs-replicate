@@ -3,6 +3,7 @@
   "extends": [
     "github>alunduil/renovate-config",
     "github>alunduil/renovate-config:automerge-minor",
+    "github>alunduil/renovate-config:automerge-workflow-majors",
     ":automergeDigest",
     "github>alunduil/renovate-config:hold-release-tool(uv)",
     "github>alunduil/renovate-config:hold-release-tool(uv_build)"
