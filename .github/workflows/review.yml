@@ -10,6 +10,6 @@ permissions:
 jobs:
   rerun-renovate-commit-checks:
     name: Re-run Renovate commit checks
-    uses: alunduil/renovate-config/.github/workflows/rerun-renovate-commit-checks.yml@cb5b070142965d70565fb0845d7e751d9819da7b # main
+    uses: alunduil/renovate-config/.github/workflows/rerun-renovate-commit-checks.yml@05857d97edb470314033c98e46cb033b1dec36d7 # main
     permissions:
       actions: write
