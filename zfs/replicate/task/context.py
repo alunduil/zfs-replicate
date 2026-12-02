@@ -2,9 +2,8 @@
 
 from dataclasses import dataclass
 
-from .. import receive, send
+from .. import compress, receive, send
 from ..command import Command
-from ..compress import Compression
 from ..filesystem import FileSystem
 
 
@@ -14,6 +13,6 @@ class RunContext:
 
     remote: FileSystem
     ssh_command: Command
-    compression: Compression
+    compress_options: compress.Options
     send_options: send.Options
     receive_options: receive.Options

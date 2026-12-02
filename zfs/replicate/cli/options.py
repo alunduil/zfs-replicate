@@ -5,7 +5,9 @@ from collections.abc import Callable
 
 import click
 
-from .. import receive, send
+from .. import compress, receive, send
+from ..compress import Compression
+from .click import EnumChoice
 
 
 # Click applies both flag groups while ``zfs.replicate.cli.main`` imports this
@@ -88,6 +90,44 @@ def send_group(command: Callable[..., None]) -> Callable[..., None]:  # pragma: 
             ),
             **kwargs,
         )
+
+    return wrapper
+
+
+# Excluded from mutation for the reason above ``send_group``.
+def compress_group(command: Callable[..., None]) -> Callable[..., None]:  # pragma: no mutate block
+    """Add the compression options to a Click command.
+
+    The decorated command must take a single ``compress_options:
+    compress.Options`` parameter and must not declare ``--compression`` or
+    ``--lz4`` itself -- this owns them and collapses them into that argument.
+    ``--lz4`` also reads ``ZFS_REPLICATE_LZ4``, so a packager's wrapper can
+    name the local ``lz4`` without an operator-facing flag.
+    """
+    command = click.option(
+        "--lz4",
+        "lz4",
+        envvar="ZFS_REPLICATE_LZ4",
+        show_envvar=True,
+        default="lz4",
+        show_default=True,
+        metavar="PROGRAM",
+        help=(
+            "Run PROGRAM as the local lz4. Set a full path for an lz4 outside"
+            " the default search path, which /usr/bin/env - leaves bare. The"
+            " remote host always runs its own lz4."
+        ),
+    )(command)
+    command = click.option(
+        "--compression",
+        type=EnumChoice(Compression),
+        default=Compression.LZ4,
+        help="One of: off (no compression) or lz4 (fastest).",
+    )(command)
+
+    @functools.wraps(command)
+    def wrapper(*args: object, compression: Compression, lz4: str, **kwargs: object) -> None:
+        return command(*args, compress_options=compress.Options(compression=compression, lz4=lz4), **kwargs)
 
     return wrapper
 

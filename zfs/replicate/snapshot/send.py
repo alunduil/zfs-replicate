@@ -4,7 +4,6 @@ from dataclasses import dataclass
 
 from .. import compress, filesystem, process, receive
 from ..command import Command, over_ssh
-from ..compress import Compression
 from ..error import ZFSReplicateError
 from ..filesystem import FileSystem
 from ..receive.command import command as receive_command
@@ -37,7 +36,7 @@ def send(  # noqa: PLR0913 -- carries the full replication call surface
     current: Snapshot,
     *,
     ssh_command: Command,
-    compression: Compression,
+    compress_options: compress.Options,
     send_options: SendOptions,
     receive_options: receive.Options,
     previous: Snapshot | None = None,
@@ -47,7 +46,7 @@ def send(  # noqa: PLR0913 -- carries the full replication call surface
         remote,
         current,
         ssh_command=ssh_command,
-        compression=compression,
+        compress_options=compress_options,
         send_options=send_options,
         receive_options=receive_options,
         previous=previous,
@@ -65,7 +64,7 @@ def _pipeline(  # noqa: PLR0913 -- carries the full replication call surface
     current: Snapshot,
     *,
     ssh_command: Command,
-    compression: Compression,
+    compress_options: compress.Options,
     send_options: SendOptions,
     receive_options: receive.Options,
     previous: Snapshot | None = None,
@@ -75,7 +74,7 @@ def _pipeline(  # noqa: PLR0913 -- carries the full replication call surface
     destination = filesystem.remote_dataset(remote, current.filesystem)
     receive = receive_command(destination, receive_options)
 
-    commands = compress.command(compression)
+    commands = compress.command(compress_options)
 
     if commands is None:
         return Pipeline(send=send_command, compress=None, receive=over_ssh(ssh_command, receive))

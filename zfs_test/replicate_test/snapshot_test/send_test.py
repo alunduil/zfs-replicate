@@ -8,6 +8,7 @@ from pytest_mock import MockerFixture
 from zfs.replicate import process
 from zfs.replicate.command import Command
 from zfs.replicate.compress.type import Compression
+from zfs.replicate.compress.type import Options as CompressOptions
 from zfs.replicate.error import ZFSReplicateError
 from zfs.replicate.filesystem.type import FileSystem, filesystem
 from zfs.replicate.receive.type import Options as ReceiveOptions
@@ -88,7 +89,7 @@ class TestSend:
                 remote,
                 snapshot,
                 ssh_command=ssh_command,
-                compression=compression,
+                compress_options=CompressOptions(compression=compression),
                 send_options=Options(),
                 receive_options=receive_options,
                 previous=previous,
@@ -110,7 +111,7 @@ class TestSend:
                 remote,
                 snapshot,
                 ssh_command=ssh_command,
-                compression=compression,
+                compress_options=CompressOptions(compression=compression),
                 send_options=Options(),
                 receive_options=RECEIVE_DEFAULTS,
             )

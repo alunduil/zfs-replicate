@@ -4,8 +4,7 @@ import itertools
 
 import click
 
-from .. import filesystem, receive, send, snapshot, ssh, task
-from ..compress import Compression
+from .. import compress, filesystem, receive, send, snapshot, ssh, task
 from ..filesystem import FileSystem
 from ..filesystem import filesystem as filesystem_t
 from ..ssh import Cipher
@@ -58,12 +57,7 @@ log.configure()
     default=Cipher.STANDARD,
     help="One of: disabled (no ciphers), fast (only fast ciphers), or standard (default ciphers).",
 )
-@click.option(
-    "--compression",
-    type=EnumChoice(Compression),
-    default=Compression.LZ4,
-    help="One of: off (no compression) or lz4 (fastest).",
-)
+@options.compress_group
 @options.send_group
 @options.receive_group
 @click.argument("host", required=True)
@@ -78,7 +72,7 @@ def main(  # noqa: PLR0913 -- CLI entry point; each argument is a distinct comma
     user: str,
     identity_file: str,
     cipher: Cipher,
-    compression: Compression,
+    compress_options: compress.Options,
     send_options: send.Options,
     receive_options: receive.Options,
     host: str,
@@ -123,7 +117,7 @@ def main(  # noqa: PLR0913 -- CLI entry point; each argument is a distinct comma
             task.RunContext(
                 remote=remote_fs,
                 ssh_command=ssh_command,
-                compression=compression,
+                compress_options=compress_options,
                 send_options=send_options,
                 receive_options=receive_options,
             ),

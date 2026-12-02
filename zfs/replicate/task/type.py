@@ -37,7 +37,7 @@ class SendSnapshot:
             context.remote,
             self.snapshot,
             ssh_command=context.ssh_command,
-            compression=context.compression,
+            compress_options=context.compress_options,
             send_options=context.send_options,
             receive_options=context.receive_options,
             previous=self.snapshot.previous,

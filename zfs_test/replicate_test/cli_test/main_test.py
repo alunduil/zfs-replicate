@@ -7,7 +7,7 @@ from click.testing import CliRunner, Result
 from pytest_mock import MockerFixture, MockType
 
 import zfs.replicate.cli.main as sut
-from zfs.replicate import receive, send
+from zfs.replicate import compress, receive, send
 
 # Every invocation needs a destination and a key file.
 CONNECTION = ["-l", "alunduil", "-i", "pyproject.toml", "example.com", "bogus", "bogus"]
@@ -98,3 +98,47 @@ class TestMain:
 
         assert result.exit_code != 0
         assert "KEY=VALUE" in result.output
+
+    def test_compress_options_default(self, invoke: Callable[..., Result], execute: MockType) -> None:
+        """Without flags or environment, the run compresses with plain ``lz4``.
+
+        .. code:: bash
+
+            zfs-replicate -l alunduil -i pyproject.toml example.com bogus bogus
+        """
+        result = invoke()
+        assert result.exit_code == 0, result.output
+
+        assert execute.call_args.args[1].compress_options == compress.Options(
+            compression=compress.Compression.LZ4, lz4="lz4"
+        )
+
+    def test_compress_options_thread_to_execute(self, invoke: Callable[..., Result], execute: MockType) -> None:
+        """Compression flags reach task.execute as the expected compress.Options.
+
+        .. code:: bash
+
+            zfs-replicate --compression off --lz4 /opt/lz4/bin/lz4 ...
+        """
+        result = invoke("--compression", "off", "--lz4", "/opt/lz4/bin/lz4")
+        assert result.exit_code == 0, result.output
+
+        assert execute.call_args.args[1].compress_options == compress.Options(
+            compression=compress.Compression.OFF, lz4="/opt/lz4/bin/lz4"
+        )
+
+    def test_lz4_reads_environment(
+        self, monkeypatch: pytest.MonkeyPatch, invoke: Callable[..., Result], execute: MockType
+    ) -> None:
+        """``ZFS_REPLICATE_LZ4`` sets the local lz4 when ``--lz4`` is absent.
+
+        .. code:: bash
+
+            ZFS_REPLICATE_LZ4=/nix/store/abc-lz4-1.10.0/bin/lz4 zfs-replicate ...
+        """
+        monkeypatch.setenv("ZFS_REPLICATE_LZ4", "/nix/store/abc-lz4-1.10.0/bin/lz4")
+
+        result = invoke()
+        assert result.exit_code == 0, result.output
+
+        assert execute.call_args.args[1].compress_options.lz4 == "/nix/store/abc-lz4-1.10.0/bin/lz4"

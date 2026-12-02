@@ -58,10 +58,10 @@ a system service.
 
 zfs-replicate runs the local `lz4` through `/usr/bin/env -`, which empties the
 environment, `PATH` included, so `env` only searches its default path. To use
-an `lz4` outside that path, such as one in the Nix store, set
-`ZFS_REPLICATE_LZ4` to its full path. A packager's wrapper can set it. Unset,
-zfs-replicate runs plain `lz4`. The remote side always runs the remote host's
-`lz4`.
+an `lz4` outside that path, such as one in the Nix store, pass its full path
+with `--lz4` or set `ZFS_REPLICATE_LZ4`. A packager's wrapper can set the
+variable. Unset, zfs-replicate runs plain `lz4`. The remote side always runs
+the remote host's `lz4`.
 
 ## How to use zfs-replicate
 

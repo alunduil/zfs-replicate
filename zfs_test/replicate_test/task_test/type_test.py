@@ -63,7 +63,7 @@ class TestSendSnapshot:
             CONTEXT.remote,
             current,
             ssh_command=CONTEXT.ssh_command,
-            compression=CONTEXT.compression,
+            compress_options=CONTEXT.compress_options,
             send_options=CONTEXT.send_options,
             receive_options=CONTEXT.receive_options,
             previous=_PREVIOUS,
