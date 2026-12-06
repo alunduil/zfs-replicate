@@ -3,7 +3,7 @@ build-backend = "uv_build"
 requires = ["uv_build>=0.13.10,<0.14"]
 
 [dependency-groups]
-mutation = ["mutmut==3.9.0"]
+mutation = ["mutmut==3.10.0"]
 test = [
   "hypothesis==6.170.27",
   # The floor is the first release past GHSA-6w46-j5rx-g56g (tmpdir handling);
