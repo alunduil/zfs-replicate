@@ -63,3 +63,8 @@ arguments after the message are discarded.
   `receive_group` decorators in
   [`cli/options.py`](../../zfs/replicate/cli/options.py), which collapse each
   group into a single `send.Options` or `receive.Options` argument.
+- Configuration enters only through `click`, in `cli/`. An environment
+  variable is the `envvar` of a `click.option`, never an `os.environ` read in a
+  library module. `cli/` collapses related values into an options dataclass,
+  and that object carries them down to the code that uses them, the way
+  `send.Options` reaches `snapshot.send` through `task.RunContext`.
