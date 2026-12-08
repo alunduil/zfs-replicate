@@ -4,4 +4,4 @@ locked = true
 [tools]
 # Every tool here uses a binary backend. Renovate's `mise lock` doesn't write
 # the dependency graph a pypi: tool's locked install needs.
-uv = "0.13.12"
+uv = "0.13.13"
