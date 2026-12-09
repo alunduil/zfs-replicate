@@ -33,6 +33,19 @@ class TestSnapshotEq:
         )
         assert local == remote
 
+    def test_foreign_operand_is_unequal(self) -> None:
+        """A non-Snapshot operand compares unequal instead of raising; see #694."""
+        snapshot = Snapshot(filesystem=filesystem("pool/data"), name="snap", previous=None, timestamp=0)
+        assert snapshot != "snap"
+        assert not snapshot == 42  # noqa: SIM201 -- __eq__ itself is under test
+        assert snapshot != None  # noqa: E711 -- the None operand is the point
+
+    def test_membership_over_mixed_sequence(self) -> None:
+        """``in`` over a sequence holding non-Snapshots does not raise; see #694."""
+        snapshot = Snapshot(filesystem=filesystem("pool/data"), name="snap", previous=None, timestamp=0)
+        assert snapshot not in ["snap", 42, None]
+        assert snapshot in ["snap", 42, snapshot]
+
 
 class TestSnapshotHash:
     """``Snapshot.__hash__`` holds equal Snapshots to one hash."""
