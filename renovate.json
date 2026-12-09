@@ -18,11 +18,6 @@
       "groupName": "uv"
     },
     {
-      "description": "Hold mutmut for review: only the daily job runs it, so no required check exercises an update",
-      "matchDepNames": ["mutmut"],
-      "automerge": false
-    },
-    {
       "description": "A pull request held for review picks up main's fixes only by rebasing. A matching package rule from an extended preset overrides a top-level rebaseWhen",
       "matchPackageNames": ["*"],
       "rebaseWhen": "behind-base-branch"
