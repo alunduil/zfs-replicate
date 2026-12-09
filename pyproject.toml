@@ -5,7 +5,7 @@ requires = ["uv_build>=0.13.10,<0.14"]
 [dependency-groups]
 mutation = ["mutmut==3.10.0"]
 test = [
-  "hypothesis==6.170.28",
+  "hypothesis==6.170.29",
   # The floor is the first release past GHSA-6w46-j5rx-g56g (tmpdir handling);
   # anything older resolves into the advisory range and fails dependency review.
   "pytest==9.2.0",
