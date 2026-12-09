@@ -89,7 +89,7 @@ repos:
           - toml
           - yaml
   - repo: https://github.com/jdx/jactionlint
-    rev: v2.7.0
+    rev: v2.7.1
     hooks:
       - id: jactionlint-shellcheck
   - repo: https://github.com/renovatebot/pre-commit-hooks
