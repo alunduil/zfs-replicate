@@ -33,7 +33,7 @@ reached=$((killed + survived))
   echo "---"
   echo "title: Mutation score"
   echo "---"
-  echo "The nightly \`Score mutant detection\` job rewrites this issue after each"
+  echo "The nightly \`File the mutation score\` job rewrites this issue after each"
   echo "sweep. Any work it implies is filed separately."
   echo
   echo "| Verdict | Mutants |"

@@ -164,10 +164,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
 
-  # No other job executes daily.yml, so the dry run is the only test of a
-  # runner image or action update to it before merge.
+  # No other job executes daily.yml or mutmut, so the dry run is the only test
+  # of an update to either before merge.
   daily-changes:
-    name: Detect daily.yml changes
+    name: Detect changes the Daily run depends on
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -183,7 +183,7 @@ jobs:
           NUMBER: ${{ github.event.pull_request.number }}
         run: |
           files=$(gh api --paginate "repos/$REPO/pulls/$NUMBER/files" \
-            --jq '.[].filename | select(. == ".github/workflows/daily.yml")')
+            --jq '.[].filename | select(IN(".github/workflows/daily.yml", "pyproject.toml", "uv.lock"))')
           echo "changed=$([[ -n $files ]] && echo true || echo false)" >>"${GITHUB_OUTPUT}"
 
   # A called workflow can only narrow the grant it receives, so this grant
@@ -219,7 +219,7 @@ jobs:
     if: always()
     steps:
       # Pull-request-only jobs skip on a push, and the Daily dry run skips on
-      # a pull request that leaves daily.yml alone.
+      # a pull request that changes nothing it depends on.
       - name: Fail when any job did not succeed
         env:
           NEEDS: ${{ toJSON(needs) }}
