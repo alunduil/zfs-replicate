@@ -4,9 +4,25 @@ from ..command import Command
 from .cipher import Cipher
 
 
-def command(cipher: Cipher, user: str, key_file: str, port: int, host: str) -> Command:
-    """Generate ssh commandline invocation."""
+def command(  # noqa: PLR0913 -- each argument maps to a distinct ssh setting
+    cipher: Cipher,
+    user: str,
+    key_file: str,
+    port: int,
+    host: str,
+    *,
+    overrides: tuple[str, ...] = (),
+) -> Command:
+    """Generate ssh commandline invocation.
+
+    Each entry in ``overrides`` becomes an ``-o`` option placed before the
+    built-in defaults.  OpenSSH keeps the first value it sees for a setting,
+    so an override wins and omitted settings retain their defaults.
+    """
     options: list[str] = []
+
+    for override in overrides:
+        options.extend(["-o", override])
 
     if cipher == Cipher.FAST:
         options.extend(

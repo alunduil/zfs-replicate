@@ -64,6 +64,13 @@ log.configure()
     default=Compression.LZ4,
     help="One of: off (no compression) or lz4 (fastest).",
 )
+@click.option(
+    "--ssh-option",
+    "ssh_options",
+    multiple=True,
+    metavar="Key=value",
+    help="Pass an option to ssh as -o Key=value; operator values override built-in SSH defaults. Repeatable.",
+)
 @options.send_group
 @options.receive_group
 @click.argument("host", required=True)
@@ -79,6 +86,7 @@ def main(  # noqa: PLR0913 -- CLI entry point; each argument is a distinct comma
     identity_file: str,
     cipher: Cipher,
     compression: Compression,
+    ssh_options: tuple[str, ...],
     send_options: send.Options,
     receive_options: receive.Options,
     host: str,
@@ -86,7 +94,7 @@ def main(  # noqa: PLR0913 -- CLI entry point; each argument is a distinct comma
     local_fs: FileSystem,
 ) -> None:
     """Replicate LOCAL_FS to REMOTE_FS on HOST."""
-    ssh_command = ssh.command(cipher, user, identity_file, port, host)
+    ssh_command = ssh.command(cipher, user, identity_file, port, host, overrides=ssh_options)
 
     log.logger.info("checking filesystem %s", local_fs.name)
 
