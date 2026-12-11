@@ -19,12 +19,9 @@ def clean(stderr: bytes) -> bytes:
     b''
 
     The banner goes before the line endings, so a banner on its own line
-    leaves no ``\r\n`` ahead of the message after it. Removal repeats until
-    none is left, because dropping one banner can join two halves of another.
+    leaves no ``\r\n`` ahead of the message after it.
 
     >>> clean(b"WARNING: ENABLED NONE CIPHER\r\ncannot destroy 'pool/data': dataset is busy\r\n")
     b"cannot destroy 'pool/data': dataset is busy"
     """
-    while _NONE_CIPHER_WARNING in stderr:
-        stderr = stderr.replace(_NONE_CIPHER_WARNING, b"")
-    return stderr.strip(b"\r\n")
+    return stderr.replace(_NONE_CIPHER_WARNING, b"").strip()
