@@ -10,7 +10,7 @@ from ..filesystem import FileSystem
 from ..filesystem import filesystem as filesystem_t
 from ..ssh import Cipher
 from . import log, options
-from .click import EnumChoice
+from .click import EnumChoice, SSHOption
 
 log.configure()
 
@@ -67,6 +67,7 @@ log.configure()
 @click.option(
     "--ssh-option",
     "ssh_options",
+    type=SSHOption(),
     multiple=True,
     metavar="Key=value",
     help="Pass an option to ssh as -o Key=value; operator values override built-in SSH defaults. Repeatable.",
@@ -86,7 +87,7 @@ def main(  # noqa: PLR0913 -- CLI entry point; each argument is a distinct comma
     identity_file: str,
     cipher: Cipher,
     compression: Compression,
-    ssh_options: tuple[str, ...],
+    ssh_options: tuple[tuple[str, str], ...],
     send_options: send.Options,
     receive_options: receive.Options,
     host: str,

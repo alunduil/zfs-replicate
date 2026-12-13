@@ -106,29 +106,129 @@ class TestMain:
             remote["execute"].call_args.args[1].ssh_command,
         ]
 
-    def test_ssh_options_lead_ssh_arguments(self, invoke: Callable[..., Result], remote: dict[str, MockType]) -> None:
-        """`--ssh-option` values precede the built-in ssh defaults, in order.
+    def test_ssh_defaults_without_overrides(self, invoke: Callable[..., Result], remote: dict[str, MockType]) -> None:
+        """Without ``--ssh-option``, every remote operation receives the built-in SSH defaults.
 
         .. code:: bash
 
-            zfs-replicate --ssh-option ConnectTimeout=30 --ssh-option ServerAliveInterval=90 ...
+            zfs-replicate -l alunduil -i pyproject.toml example.com bogus bogus
+        """
+        result = invoke()
+        assert result.exit_code == 0, result.output
+
+        expected = [
+            "/usr/bin/env",
+            "-",
+            "ssh",
+            "-i",
+            "pyproject.toml",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "StrictHostKeyChecking=yes",
+            "-o",
+            "ConnectTimeout=7",
+            "-l",
+            "alunduil",
+            "-p",
+            "22",
+            "example.com",
+        ]
+        for ssh_command in self._ssh_commands(remote):
+            assert ssh_command.argv == expected
+
+    def test_ssh_options_lead_ssh_arguments(self, invoke: Callable[..., Result], remote: dict[str, MockType]) -> None:
+        """Repeated ``--ssh-option`` values precede the built-in ssh defaults, in order.
+
+        .. code:: bash
+
+            zfs-replicate --ssh-option ConnectTimeout=30 --ssh-option ConnectTimeout=60
+                --ssh-option ServerAliveInterval=90 ...
         """
         result = invoke()
         assert result.exit_code == 0, result.output
         baseline = self._ssh_commands(remote)
 
-        result = invoke("--ssh-option", "ConnectTimeout=30", "--ssh-option", "ServerAliveInterval=90")
+        result = invoke(
+            "--ssh-option",
+            "ConnectTimeout=30",
+            "--ssh-option",
+            "ConnectTimeout=60",
+            "--ssh-option",
+            "ServerAliveInterval=90",
+        )
         assert result.exit_code == 0, result.output
         overridden = self._ssh_commands(remote)
 
-        overrides = ["-o", "ConnectTimeout=30", "-o", "ServerAliveInterval=90"]
+        overrides = ["-o", "ConnectTimeout=30", "-o", "ConnectTimeout=60", "-o", "ServerAliveInterval=90"]
         for before, after in zip(baseline, overridden, strict=True):
             # with_empty_env prefixes ["-", "ssh"] ahead of the ssh arguments.
             prefix, ssh_args = after.args[:2], after.args[2:]
             assert prefix == ["-", "ssh"]
             assert ssh_args[: len(overrides)] == overrides
-            assert ssh_args.index("ConnectTimeout=30") < ssh_args.index("ConnectTimeout=7")
+            assert ssh_args.index("ConnectTimeout=30") < ssh_args.index("ConnectTimeout=60")
+            assert ssh_args.index("ConnectTimeout=60") < ssh_args.index("ConnectTimeout=7")
             assert [*prefix, *ssh_args[len(overrides) :]] == before.args
+
+    def test_ssh_option_preserves_embedded_equals(
+        self, invoke: Callable[..., Result], remote: dict[str, MockType]
+    ) -> None:
+        """Values containing ``=`` split only on the first ``=`` and stay a single argv entry.
+
+        .. code:: bash
+
+            zfs-replicate --ssh-option SetEnv=FOO=bar=baz
+                --ssh-option "ProxyCommand=ssh -W %h:%p bastion -o StrictHostKeyChecking=no" ...
+        """
+        proxy = "ProxyCommand=ssh -W %h:%p bastion -o StrictHostKeyChecking=no"
+        result = invoke("--ssh-option", "SetEnv=FOO=bar=baz", "--ssh-option", proxy)
+        assert result.exit_code == 0, result.output
+
+        expected_prefix = ["-o", "SetEnv=FOO=bar=baz", "-o", proxy]
+        for ssh_command in self._ssh_commands(remote):
+            ssh_args = ssh_command.args[2:]
+            assert ssh_args[: len(expected_prefix)] == expected_prefix
+
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            "ConnectTimeout",
+            "",
+            "=30",
+            "   =30",
+            "Connect Timeout=30",
+            " ConnectTimeout=30",
+            "ConnectTimeout =30",
+            "-o=yes",
+            "123=30",
+            "ConnectTimeout=",
+            "ConnectTimeout=   ",
+            "=",
+        ],
+    )
+    def test_ssh_option_rejects_invalid_input(
+        self, invoke: Callable[..., Result], remote: dict[str, MockType], raw: str
+    ) -> None:
+        """Malformed ``--ssh-option`` tokens fail as usage errors before any side effects."""
+        result = invoke("--ssh-option", raw)
+
+        assert result.exit_code == 2
+        assert "Key=value" in result.output
+        remote["list"].assert_not_called()
+        remote["create"].assert_not_called()
+        remote["execute"].assert_not_called()
+
+    def test_ssh_option_rejects_invalid_after_valid_without_side_effects(
+        self, invoke: Callable[..., Result], remote: dict[str, MockType]
+    ) -> None:
+        """A later invalid ``--ssh-option`` stops execution before any remote operation runs."""
+        result = invoke("--ssh-option", "ConnectTimeout=30", "--ssh-option", "BadOption")
+
+        assert result.exit_code == 2
+        assert "Key=value" in result.output
+        remote["list"].assert_not_called()
+        remote["create"].assert_not_called()
+        remote["execute"].assert_not_called()
 
     def test_ssh_option_help_mentions_override(self) -> None:
         """`--help` documents that operator values override the built-in defaults."""
