@@ -1,0 +1,20 @@
+name: Dependency Dashboard
+
+# List every workflow that reports a required check: any can finish last.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['renovate/**']
+
+permissions: {}
+
+jobs:
+  request-renovate-run:
+    name: Request a Renovate run
+    uses: alunduil/renovate-config/.github/workflows/request-renovate-run.yml@89b32fa911335ea8a13de19323a4d96b0be7e3e7 # main
+    permissions:
+      checks: read
+      issues: write
+      pull-requests: read
+      statuses: read
