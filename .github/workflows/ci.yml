@@ -27,14 +27,14 @@ jobs:
 
   fix-renovate-hooks:
     name: Fix hooks on the Renovate branch
-    uses: alunduil/renovate-config/.github/workflows/fix-renovate-hooks.yml@2ecd2080fe7cb0d213c1aef01662e875709bfa05 # main
+    uses: alunduil/renovate-config/.github/workflows/fix-renovate-hooks.yml@2fa8d67f59d8ffa1c20ddea815a6e21efef0494d # main
     permissions:
       contents: read
       id-token: write
 
   check-renovate-commits:
     name: Check Renovate branch commits
-    uses: alunduil/renovate-config/.github/workflows/check-renovate-commits.yml@2ecd2080fe7cb0d213c1aef01662e875709bfa05 # main
+    uses: alunduil/renovate-config/.github/workflows/check-renovate-commits.yml@2fa8d67f59d8ffa1c20ddea815a6e21efef0494d # main
     permissions:
       contents: read
       pull-requests: read
