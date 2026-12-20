@@ -75,8 +75,6 @@ jobs:
         id: check
         run: .github/scripts/check-python-support.sh
 
-      # Updating one issue keeps its table current instead of accruing one
-      # issue per run.
       - name: File or refresh drift issue
         if: steps.check.outputs.drift == 'true' && !inputs.dry-run
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -85,8 +83,9 @@ jobs:
           CONTENT_FILEPATH: python-drift-issue.md
           LABELS: python
         with:
-          # GitHub expands the alias in each later filing step, so no job needs a
-          # checkout to share this script.
+          # Refreshes the open issue titled TITLE rather than accruing one issue
+          # per run, so changing a TITLE opens a second issue. Every filing step
+          # shares this script through the alias, which needs no checkout.
           script: &report-issue |
             const fs = require('fs');
 
@@ -176,8 +175,6 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: mutation-score
-      # Updating one issue keeps the current score in place instead of accruing
-      # one issue per night.
       - name: File or refresh the score issue
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
