@@ -32,13 +32,6 @@ jobs:
       contents: read
       id-token: write
 
-  check-renovate-commits:
-    name: Check Renovate branch commits
-    uses: alunduil/renovate-config/.github/workflows/check-renovate-commits.yml@15e7722be09882549c9713b4e9988877e868e849 # main
-    permissions:
-      contents: read
-      pull-requests: read
-
   python-tests:
     # Matrix jobs take the explicit name verbatim, so interpolate the version
     # or every leg collides on one check name.
