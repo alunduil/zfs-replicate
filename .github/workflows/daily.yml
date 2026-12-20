@@ -83,9 +83,10 @@ jobs:
           CONTENT_FILEPATH: python-drift-issue.md
           LABELS: python
         with:
-          # Refreshes the open issue titled TITLE rather than accruing one issue
-          # per run, so changing a TITLE opens a second issue. Every filing step
-          # shares this script through the alias, which needs no checkout.
+          # Each run refreshes the open issue with this exact title, so a changed
+          # TITLE opens a new issue. The other filing steps reuse this script
+          # through a YAML alias because the mutation score's filing job has no
+          # checkout to read a script file from.
           script: &report-issue |
             const fs = require('fs');
 

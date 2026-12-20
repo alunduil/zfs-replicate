@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Render the mutation score as an issue body.
 #
-# Reads the JSON `mutmut export-cicd-stats` writes and fills $ISSUE_FILE.
-# Both paths take an override. Run from the repository root.
+# Reads the JSON that `mutmut export-cicd-stats` writes and fills $ISSUE_FILE.
+# Set STATS_FILE or ISSUE_FILE to override either path. Run from the
+# repository root.
 set -euo pipefail
 
 : "${STATS_FILE:=mutants/mutmut-cicd-stats.json}"
