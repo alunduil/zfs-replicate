@@ -75,17 +75,58 @@ jobs:
         id: check
         run: .github/scripts/check-python-support.sh
 
-      # Title and labels come from the file's front matter, not from `with`.
-      # Updating one issue keeps its table current instead of accruing one
-      # issue per run.
       - name: File or refresh drift issue
         if: steps.check.outputs.drift == 'true' && !inputs.dry-run
-        uses: JasonEtco/create-an-issue@1b14a70e4d8dc185e5cc76d3bec9eab20257b2c5 # v2.9.2
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          TITLE: Supported Python versions out of date
+          CONTENT_FILEPATH: python-drift-issue.md
+          LABELS: python
         with:
-          filename: python-drift-issue.md
-          update_existing: true
+          # Each run refreshes the open issue with this exact title, so a changed
+          # TITLE opens a new issue. The other filing steps reuse this script
+          # through a YAML alias because the mutation score's filing job has no
+          # checkout to read a script file from.
+          script: &report-issue |
+            const fs = require('fs');
+
+            // GitHub rejects longer issue bodies.
+            const MAX_BODY_LENGTH = 65_536;
+
+            const title = process.env.TITLE;
+            const labels = process.env.LABELS.split(',')
+              .map((label) => label.trim())
+              .filter(Boolean);
+            const body = fs
+              .readFileSync(process.env.CONTENT_FILEPATH, 'utf8')
+              .slice(0, MAX_BODY_LENGTH);
+
+            const openIssues = await github.paginate(
+              github.rest.issues.listForRepo,
+              { ...context.repo, state: 'open', per_page: 100 },
+            );
+            // The API also lists pull requests. A looser title match could
+            // overwrite an unrelated issue.
+            const report = openIssues.find(
+              (issue) => !issue.pull_request && issue.title === title,
+            );
+
+            if (report) {
+              await github.rest.issues.update({
+                ...context.repo,
+                issue_number: report.number,
+                body,
+              });
+              core.info(`Updated issue #${report.number}`);
+            } else {
+              const { data: created } = await github.rest.issues.create({
+                ...context.repo,
+                title,
+                body,
+                labels,
+              });
+              core.info(`Created issue #${created.number}`);
+            }
 
   # Reports the score and never fails on it, so the number is something to act
   # on in its own change.
@@ -135,16 +176,14 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: mutation-score
-      # Title comes from the file's front matter, not from `with`. Updating one
-      # issue keeps the current score in place instead of accruing one issue
-      # per night.
       - name: File or refresh the score issue
-        uses: JasonEtco/create-an-issue@1b14a70e4d8dc185e5cc76d3bec9eab20257b2c5 # v2.9.2
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          TITLE: Mutation score
+          CONTENT_FILEPATH: mutation-score-issue.md
+          LABELS: ''
         with:
-          filename: mutation-score-issue.md
-          update_existing: true
+          script: *report-issue
 
   # A release inside the declared ranges can turn this red with no change here,
   # so it runs on a schedule rather than gating unrelated pull requests.
@@ -174,12 +213,12 @@ jobs:
         if: failure() && steps.pytest.outcome == 'failure'
         run: .github/scripts/dependency-ceiling-summary.sh
 
-      # Title and labels come from the file's front matter, not from `with`.
       - name: File or refresh the failure issue
         if: failure() && steps.pytest.outcome == 'failure' && !inputs.dry-run
-        uses: JasonEtco/create-an-issue@1b14a70e4d8dc185e5cc76d3bec9eab20257b2c5 # v2.9.2
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          TITLE: Newest dependency releases fail the suite
+          CONTENT_FILEPATH: dependency-ceiling-issue.md
+          LABELS: dependencies
         with:
-          filename: dependency-ceiling-issue.md
-          update_existing: true
+          script: *report-issue

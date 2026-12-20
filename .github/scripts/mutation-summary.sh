@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Render the mutation score as a create-an-issue body.
+# Render the mutation score as an issue body.
 #
-# Reads the JSON `mutmut export-cicd-stats` writes and fills $ISSUE_FILE, whose
-# front matter carries the title create-an-issue matches on. Both paths take an
-# override. Run from the repository root.
+# Reads the JSON that `mutmut export-cicd-stats` writes and fills $ISSUE_FILE.
+# Set STATS_FILE or ISSUE_FILE to override either path. Run from the
+# repository root.
 set -euo pipefail
 
 : "${STATS_FILE:=mutants/mutmut-cicd-stats.json}"
@@ -27,12 +27,7 @@ read -r killed survived no_tests timed_out total < <(
 # a test actually ran.
 reached=$((killed + survived))
 
-# create-an-issue finds the issue to refresh by title, so the title has to stay
-# stable or each run opens another one.
 {
-  echo "---"
-  echo "title: Mutation score"
-  echo "---"
   echo "The nightly \`File the mutation score\` job rewrites this issue after each"
   echo "sweep. Any work it implies is filed separately."
   echo
