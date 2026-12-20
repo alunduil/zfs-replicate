@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Render a failed dependency-ceiling run as a create-an-issue body.
+# Render a failed dependency-ceiling run as an issue body.
 #
 # Run after `uv sync --upgrade`. Before it, `uv tree` reports the committed
 # lock's versions, not the ones that failed.
@@ -9,14 +9,7 @@ set -euo pipefail
 
 run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
-# create-an-issue finds the issue to refresh by title, so the title has to stay
-# stable or each failing night opens another one.
 {
-  echo "---"
-  echo "title: Newest dependency releases fail the suite"
-  echo "labels:"
-  echo "  - dependencies"
-  echo "---"
   echo "The nightly \`Test the newest dependency releases\` job failed"
   echo "against the newest runtime releases pyproject.toml allows:"
   echo
