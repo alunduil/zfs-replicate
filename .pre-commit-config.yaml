@@ -2,8 +2,9 @@
 # See https://pre-commit.com/hooks.html for more hooks
 #
 # Renovate extracts a hook's additional_dependencies only when the entry
-# declares a language, so each pinned hook spells out language: python. The
-# declaration restates the hook's own and builds the same environment.
+# declares a language, so each pinned hook spells out language: python. On a
+# remote hook the declaration restates the hook's own and builds the same
+# environment.
 # Hoisting it into a YAML merge key resolves for pre-commit and leaves
 # Renovate extracting nothing.
 default_install_hook_types:
@@ -88,7 +89,7 @@ repos:
           - shell
           - toml
           - yaml
-  # arbitre publishes no pre-commit hooks, so a local hook installs it from PyPI.
+  # arbitre publishes no pre-commit hooks.
   - repo: local
     hooks:
       - id: arbitre
@@ -96,8 +97,7 @@ repos:
         entry: arbitre
         types: [yaml]
         files: ^(\.github/workflows/|\.github/dependabot\.ya?ml$|(.*/)?action\.ya?ml$)
-        # shellcheck-py puts shellcheck on the hook's PATH, which arbitre needs
-        # to lint run: scripts.
+        # arbitre lints run: scripts only when shellcheck is on PATH.
         language: python
         additional_dependencies:
           - arbitre==3.1.0
