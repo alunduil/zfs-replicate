@@ -88,8 +88,8 @@ repos:
           - shell
           - toml
           - yaml
-  - repo: https://github.com/jdx/jactionlint
-    rev: v2.7.2
+  - repo: https://github.com/jdx/arbitre
+    rev: v3.0.0
     hooks:
       - id: jactionlint-shellcheck
   - repo: https://github.com/renovatebot/pre-commit-hooks
