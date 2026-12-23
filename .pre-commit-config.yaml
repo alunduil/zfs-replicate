@@ -88,20 +88,20 @@ repos:
           - shell
           - toml
           - yaml
-  # arbitre publishes no pre-commit hooks from v3 on, so a local hook installs
-  # it from PyPI. shellcheck-py puts shellcheck on the hook's PATH, which arbitre
-  # needs to lint run: scripts.
+  # arbitre publishes no pre-commit hooks, so a local hook installs it from PyPI.
   - repo: local
     hooks:
       - id: arbitre
         name: Lint GitHub Actions files
         entry: arbitre
+        types: [yaml]
+        files: ^(\.github/workflows/|\.github/dependabot\.ya?ml$|(.*/)?action\.ya?ml$)
+        # shellcheck-py puts shellcheck on the hook's PATH, which arbitre needs
+        # to lint run: scripts.
         language: python
         additional_dependencies:
           - arbitre==3.1.0
           - shellcheck-py==0.12.0.1
-        types: [yaml]
-        files: ^(\.github/workflows/|\.github/dependabot\.ya?ml$|(.*/)?action\.ya?ml$)
   - repo: https://github.com/renovatebot/pre-commit-hooks
     rev: 45.44.4
     hooks:
