@@ -21,8 +21,8 @@
 		"CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
 	},
 	"remoteEnv": {
-		// Git hooks and postCreateCommand skip the login shell that would
-		// otherwise put mise's tools on PATH.
+		// Git hooks and postCreateCommand don't load a shell profile, so mise's
+		// tools need an explicit PATH entry.
 		"PATH": "/home/vscode/.local/share/mise/shims:${containerEnv:PATH}",
 		// Signs Claude in without the browser OAuth flow. Without the host
 		// variable, Claude offers its normal login.

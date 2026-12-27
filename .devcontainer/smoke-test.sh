@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Checks from inside the dev container that a contributor can work in it.
+# Run this inside the dev container to verify that a contributor can work there.
 set -euo pipefail
 
 check_tools_installed() {
     echo "==> Checking for missing tools"
-    # Unlike `mise ls --missing`, this also fails on a tool mise.lock lacks.
+    # This also fails when mise.lock lacks a tool. `mise ls --missing` doesn't.
     mise install --dry-run-code
 }
 
