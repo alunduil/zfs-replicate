@@ -157,6 +157,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
 
+  devcontainer:
+    name: Build the devcontainer
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      # `Check CI results` fails when this job skips, so only the build step is
+      # conditional. HEAD^1 is the base branch on a pull request and the
+      # previous commit on main. If the comparison fails, the build runs.
+      - name: Detect devcontainer changes
+        id: diff
+        run: |
+          devcontainer_inputs=(
+            .devcontainer mise.toml mise.lock .pre-commit-config.yaml
+            .github/actions/smoke-test-devcontainer
+          )
+          if git diff --quiet HEAD^1 HEAD -- "${devcontainer_inputs[@]}"; then
+            echo "::notice::Skipped the build: no devcontainer inputs changed."
+          else
+            echo "changed=true" >>"${GITHUB_OUTPUT}"
+          fi
+      - if: steps.diff.outputs.changed == 'true'
+        uses: ./.github/actions/smoke-test-devcontainer
+
   # No other job executes daily.yml or mutmut, so the dry run is the only test
   # of an update to either before merge.
   daily-changes:
@@ -207,6 +233,7 @@ jobs:
       - build
       - pr-title
       - dependency-review
+      - devcontainer
       - daily-changes
       - dry-run-daily
     if: always()

@@ -1,10 +1,11 @@
 {
 	"name": "zfs-replicate",
-	"image": "mcr.microsoft.com/devcontainers/base:3.0.14-ubuntu26.04@sha256:e15941f70f26542ef9b0ef4bb64f88b8ecdfe8c3372e730ab6e405792805e742",
+	"build": {
+		"dockerfile": "Dockerfile"
+	},
 	// Features to add to the dev container. More info: https://containers.dev/features.
 	"features": {
 		"ghcr.io/devcontainers-extra/features/pre-commit:2": {},
-		"ghcr.io/devcontainers-extra/features/uv:1": {},
 		"ghcr.io/devcontainers/features/git:1": {},
 		"ghcr.io/devcontainers/features/github-cli:1": {},
 		"ghcr.io/devcontainers/features/python:1": {},
@@ -16,11 +17,15 @@
 		"source=claude-code-config-${devcontainerId},target=/home/vscode/.claude,type=volume"
 	],
 	"containerEnv": {
+		"MISE_TRUSTED_CONFIG_PATHS": "${containerWorkspaceFolder}",
 		"CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
 	},
-	// Signs Claude in without the browser OAuth flow. Without the host
-	// variable, Claude offers its normal login.
 	"remoteEnv": {
+		// Git hooks and postCreateCommand skip the login shell that would
+		// otherwise put mise's tools on PATH.
+		"PATH": "/home/vscode/.local/share/mise/shims:${containerEnv:PATH}",
+		// Signs Claude in without the browser OAuth flow. Without the host
+		// variable, Claude offers its normal login.
 		"CLAUDE_CODE_OAUTH_TOKEN": "${localEnv:CLAUDE_CODE_OAUTH_TOKEN}"
 	},
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.

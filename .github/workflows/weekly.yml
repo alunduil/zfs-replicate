@@ -1,0 +1,25 @@
+name: Weekly
+
+# On-the-hour schedules queue behind platform peak load.
+on:
+  schedule:
+    - cron: '17 7 * * 1'
+      timezone: Europe/London
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  # Dev container features float on major tags, so the build can break without
+  # a commit here.
+  devcontainer-rebuild:
+    name: Rebuild the devcontainer
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/smoke-test-devcontainer

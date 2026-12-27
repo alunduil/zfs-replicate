@@ -64,6 +64,26 @@ Small change examples:
 * Typographical error corrections, space, and formatting changes
 * Comment clean ups
 
+## Work in the dev container
+
+The [dev container](.devcontainer/devcontainer.json) has the project's tools and
+Git hooks already installed. With Docker running, open it either way:
+
+* In Visual Studio Code, run **Dev Containers: Reopen in Container**
+* With the [Dev Container CLI], run `devcontainer up --workspace-folder .`, then
+  `devcontainer exec --workspace-folder . bash`
+
+After changing the dev container, `mise.toml`, or the hooks, run
+`.devcontainer/smoke-test.sh` inside it. The smoke test checks that:
+
+* Every tool in `mise.toml` is installed
+* The hooks pass on every file
+* A commit succeeds with the hooks installed
+
+CI runs the same test on pull requests that change those files, and every week.
+
+[Dev Container CLI]: https://github.com/devcontainers/cli
+
 ## How to report a bug
 
 When creating an issue for a bug or unexpected behaviour, make sure you include
