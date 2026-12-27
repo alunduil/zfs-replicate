@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Post-create hook for the dev container. Installs Python deps,
-# pre-commit hooks, and Vale (the linter previously provided by the
-# unmaintained ghcr.io/shinepukur/devcontainer-features/vale feature).
+# Prepares a new dev container for work on the project.
 set -euo pipefail
 
-# 1) Project Python dependencies.
+# 1) Project tools and Python dependencies.
+mise install
 uv sync
 
 # 2) Install the pre-commit hook into the local clone.
