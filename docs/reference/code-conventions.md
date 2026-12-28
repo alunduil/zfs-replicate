@@ -70,4 +70,5 @@ fails. Call `process.run` only to handle some failures differently, as
   variable is the `envvar` of a `click.option`, never an `os.environ` read in a
   library module. `cli/` collapses related values into an options dataclass,
   and that object carries them down to the code that uses them, the way
-  `send.Options` reaches `snapshot.send` through `task.RunContext`.
+  `send.Options` reaches `snapshot.send` inside a
+  [`RunContext`](../../zfs/replicate/context.py).

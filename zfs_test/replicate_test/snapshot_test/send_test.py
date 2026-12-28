@@ -1,6 +1,7 @@
 """zfs.replicate.snapshot.send tests."""
 
 from collections.abc import Callable
+from dataclasses import replace
 
 import pytest
 from pytest_mock import MockerFixture
@@ -8,14 +9,13 @@ from pytest_mock import MockerFixture
 from zfs.replicate import process
 from zfs.replicate.command import Command
 from zfs.replicate.compress.type import Compression
+from zfs.replicate.context import RunContext
 from zfs.replicate.error import ZFSReplicateError
-from zfs.replicate.filesystem.type import FileSystem, filesystem
+from zfs.replicate.filesystem.type import filesystem
 from zfs.replicate.receive.type import Options as ReceiveOptions
 from zfs.replicate.send.type import Options
-from zfs.replicate.snapshot.send import Pipeline, _pipeline, _send, send
+from zfs.replicate.snapshot.send import _pipeline, _send, send
 from zfs.replicate.snapshot.type import Snapshot
-
-RECEIVE_DEFAULTS = ReceiveOptions()
 
 
 def _snapshot(name: str = "pool/data", snapshot: str = "snap") -> Snapshot:
@@ -60,62 +60,20 @@ class TestSend:
     """
 
     @pytest.fixture
-    def remote(self) -> FileSystem:
-        """Name the remote filesystem replication sends to."""
-        return filesystem("backup")
+    def context(self, ssh_command: Command) -> RunContext:
+        """Configure an uncompressed replication with every option at its default."""
+        return RunContext(
+            remote=filesystem("backup"),
+            ssh_command=ssh_command,
+            compression=Compression.OFF,
+            send_options=Options(),
+            receive_options=ReceiveOptions(),
+        )
 
     @pytest.fixture
     def snapshot(self) -> Snapshot:
         """Name the snapshot replication sends."""
         return _snapshot()
-
-    @pytest.fixture
-    def assemble(
-        self,
-        remote: FileSystem,
-        snapshot: Snapshot,
-        ssh_command: Command,
-    ) -> Callable[..., Pipeline]:
-        """Assemble a replication pipeline, varying one input at a time."""
-
-        def _assemble(
-            *,
-            compression: Compression = Compression.OFF,
-            receive_options: ReceiveOptions = RECEIVE_DEFAULTS,
-            previous: Snapshot | None = None,
-        ) -> Pipeline:
-            return _pipeline(
-                remote,
-                snapshot,
-                ssh_command=ssh_command,
-                compression=compression,
-                send_options=Options(),
-                receive_options=receive_options,
-                previous=previous,
-            )
-
-        return _assemble
-
-    @pytest.fixture
-    def replicate(
-        self,
-        remote: FileSystem,
-        snapshot: Snapshot,
-        ssh_command: Command,
-    ) -> Callable[..., None]:
-        """Run a replication, varying one input at a time."""
-
-        def _replicate(compression: Compression = Compression.OFF) -> None:
-            send(
-                remote,
-                snapshot,
-                ssh_command=ssh_command,
-                compression=compression,
-                send_options=Options(),
-                receive_options=RECEIVE_DEFAULTS,
-            )
-
-        return _replicate
 
     @pytest.fixture
     def capture_spawns(self, mocker: MockerFixture) -> Callable[..., list[_FakeProcess]]:
@@ -156,93 +114,102 @@ class TestSend:
         assert command.args[-1] == "pool/data a$b@snap"
         assert "'pool/data a$b@snap'" in command.render()
 
-    def test_pipeline_drops_both_compression_stages_when_off(self, assemble: Callable[..., Pipeline]) -> None:
+    def test_pipeline_drops_both_compression_stages_when_off(self, snapshot: Snapshot, context: RunContext) -> None:
         """OFF leaves no local compressor and no remote decompress prefix."""
-        pipeline = assemble(compression=Compression.OFF)
+        pipeline = _pipeline(snapshot, context)
 
         assert pipeline.send.args[-1] == "pool/data@snap"
         assert pipeline.compress is None
         assert pipeline.receive.args[-1] == "/usr/bin/env - zfs receive -F -d backup/pool"
 
-    def test_pipeline_pairs_the_compressor_with_a_remote_decompress(self, assemble: Callable[..., Pipeline]) -> None:
+    def test_pipeline_pairs_the_compressor_with_a_remote_decompress(
+        self, snapshot: Snapshot, context: RunContext
+    ) -> None:
         """lz4 compresses locally and decompresses ahead of the remote receive."""
-        pipeline = assemble(compression=Compression.LZ4)
+        pipeline = _pipeline(snapshot, replace(context, compression=Compression.LZ4))
 
         assert pipeline.compress is not None
         assert pipeline.compress.argv == ["/usr/bin/env", "-", "lz4"]
         assert pipeline.receive.args[-1] == "/usr/bin/env - lz4 -d | /usr/bin/env - zfs receive -F -d backup/pool"
 
-    def test_pipeline_hands_the_remote_side_to_ssh(self, assemble: Callable[..., Pipeline]) -> None:
+    def test_pipeline_hands_the_remote_side_to_ssh(self, snapshot: Snapshot, context: RunContext) -> None:
         """The remote pipeline rides as a single argument to the configured ssh command."""
-        pipeline = assemble()
+        pipeline = _pipeline(snapshot, context)
 
         assert pipeline.receive.argv[:4] == ["/usr/bin/env", "-", "ssh", "host"]
         assert len(pipeline.receive.argv) == 5
 
     def test_pipeline_marks_an_incremental_send_with_its_previous_snapshot(
         self,
-        assemble: Callable[..., Pipeline],
+        snapshot: Snapshot,
+        context: RunContext,
     ) -> None:
         """A previous snapshot becomes the -i source of the send stage."""
-        pipeline = assemble(previous=_snapshot(snapshot="older"))
+        pipeline = _pipeline(replace(snapshot, previous=_snapshot(snapshot="older")), context)
 
         assert pipeline.send.args[-3:] == ["-i", "pool/data@older", "pool/data@snap"]
 
-    def test_pipeline_omits_the_incremental_flag_for_a_full_send(self, assemble: Callable[..., Pipeline]) -> None:
+    def test_pipeline_omits_the_incremental_flag_for_a_full_send(self, snapshot: Snapshot, context: RunContext) -> None:
         """Without a previous snapshot the send stage carries no -i source."""
-        pipeline = assemble()
+        pipeline = _pipeline(snapshot, context)
 
         assert "-i" not in pipeline.send.args
 
-    def test_pipeline_threads_receive_options_into_the_remote_side(self, assemble: Callable[..., Pipeline]) -> None:
+    def test_pipeline_threads_receive_options_into_the_remote_side(
+        self, snapshot: Snapshot, context: RunContext
+    ) -> None:
         """Non-default receive settings reach the remote zfs receive invocation."""
-        pipeline = assemble(
-            receive_options=ReceiveOptions(force=False, no_mount=True, resume=True, properties={"readonly": "on"}),
-        )
+        receive_options = ReceiveOptions(force=False, no_mount=True, resume=True, properties={"readonly": "on"})
+
+        pipeline = _pipeline(snapshot, replace(context, receive_options=receive_options))
 
         assert pipeline.receive.args[-1] == "/usr/bin/env - zfs receive -u -s -o readonly=on -d backup/pool"
 
     def test_send_spawns_each_assembled_stage(
         self,
         capture_spawns: Callable[..., list[_FakeProcess]],
-        replicate: Callable[..., None],
+        snapshot: Snapshot,
+        context: RunContext,
     ) -> None:
         """Each assembled stage runs as a process, in pipeline order."""
         spawned = capture_spawns()
 
-        replicate(compression=Compression.LZ4)
+        send(snapshot, replace(context, compression=Compression.LZ4))
 
         assert [proc.command.args[1] for proc in spawned] == ["zfs", "lz4", "ssh"]
 
     def test_send_detaches_the_parent_from_every_upstream_stage(
         self,
         capture_spawns: Callable[..., list[_FakeProcess]],
-        replicate: Callable[..., None],
+        snapshot: Snapshot,
+        context: RunContext,
     ) -> None:
         """The parent closes every piped stdout but the last, whose output it reads."""
         spawned = capture_spawns()
 
-        replicate(compression=Compression.LZ4)
+        send(snapshot, replace(context, compression=Compression.LZ4))
 
         assert [proc.stdout.closed for proc in spawned] == [True, True, False]
 
     def test_send_ignores_a_missing_mountpoint(
         self,
         capture_spawns: Callable[..., list[_FakeProcess]],
-        replicate: Callable[..., None],
+        snapshot: Snapshot,
+        context: RunContext,
     ) -> None:
         """Replication tolerates a failure to create the destination mountpoint."""
         capture_spawns(returncode=1, error=b"cannot mount 'backup/pool': failed to create mountpoint")
 
-        replicate()
+        send(snapshot, context)
 
     def test_send_raises_on_any_other_failure(
         self,
         capture_spawns: Callable[..., list[_FakeProcess]],
-        replicate: Callable[..., None],
+        snapshot: Snapshot,
+        context: RunContext,
     ) -> None:
         """A failed pipeline surfaces its stderr as a ZFSReplicateError."""
         capture_spawns(returncode=1, error=b"cannot receive: dataset does not exist")
 
         with pytest.raises(ZFSReplicateError, match="pool/data@snap"):
-            replicate()
+            send(snapshot, context)

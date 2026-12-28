@@ -3,8 +3,8 @@
 from zfs.replicate import receive, send
 from zfs.replicate.command import Command
 from zfs.replicate.compress import Compression
+from zfs.replicate.context import RunContext
 from zfs.replicate.filesystem.type import filesystem
-from zfs.replicate.task.context import RunContext
 
 CONTEXT = RunContext(
     remote=filesystem("backup"),

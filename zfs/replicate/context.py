@@ -1,11 +1,11 @@
-"""Task Run Context."""
+"""Replication Run Context."""
 
 from dataclasses import dataclass
 
-from .. import receive, send
-from ..command import Command
-from ..compress import Compression
-from ..filesystem import FileSystem
+from . import receive, send
+from .command import Command
+from .compress import Compression
+from .filesystem import FileSystem
 
 
 @dataclass(frozen=True)

@@ -6,6 +6,7 @@ import click
 
 from .. import filesystem, receive, send, snapshot, ssh, task
 from ..compress import Compression
+from ..context import RunContext
 from ..filesystem import FileSystem
 from ..filesystem import filesystem as filesystem_t
 from ..ssh import Cipher
@@ -120,7 +121,7 @@ def main(  # noqa: PLR0913 -- CLI entry point; each argument is a distinct comma
     if not dry_run:
         task.execute(
             tasks,
-            task.RunContext(
+            RunContext(
                 remote=remote_fs,
                 ssh_command=ssh_command,
                 compression=compression,
