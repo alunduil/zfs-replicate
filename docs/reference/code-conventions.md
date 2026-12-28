@@ -44,7 +44,7 @@ A failure the operator has to see raises `ZFSReplicateError` from
 so `click` prints the message and exits nonzero with no traceback.
 
 `process.check_output` runs a command and raises that error when the command
-fails. Call `process.run` only to handle some failures differently, as
+fails. Use `process.run` instead where a caller tolerates some failures, as
 [`filesystem/create.py`](../../zfs/replicate/filesystem/create.py) does.
 
 ## Output

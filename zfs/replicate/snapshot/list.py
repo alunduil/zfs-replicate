@@ -43,7 +43,7 @@ def _snapshots(zfs_list_output: bytes) -> list[Snapshot]:
     snapshots = [_snapshot(x) for x in zfs_list_output.split(b"\n") if x != b""]
     predecessors: list[Snapshot | None] = [None, *snapshots]
 
-    # The predecessors run one longer, and zip stops after the last snapshot.
+    # predecessors is one longer, because the last snapshot precedes nothing.
     return [_add_previous(s, p) for s, p in zip(snapshots, predecessors, strict=False)]
 
 

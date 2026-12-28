@@ -14,7 +14,7 @@ def _deepest_first(tasks: list[Task]) -> list[Task]:
     """Tasks reordered so deeper filesystems run first.
 
     zfs destroy is recursive, so taking a parent first would remove children
-    whose own tasks are still queued.  The sort is stable, so each filesystem's
-    tasks keep the order generate() produced them in.
+    whose own tasks are still queued.  Tasks at the same depth keep the order
+    generate() gave them.
     """
     return sorted(tasks, key=lambda task: task.filesystem.depth, reverse=True)

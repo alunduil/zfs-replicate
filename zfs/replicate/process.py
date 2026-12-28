@@ -67,7 +67,11 @@ def run(command: Command) -> "subprocess.CompletedProcess[bytes]":
 
 
 def check_output(command: Command, failure: str) -> bytes:
-    """Run ``command`` and return its stdout, raising ``failure`` and the cleaned stderr if it fails."""
+    """Run ``command`` and return its stdout.
+
+    A failed command raises ``ZFSReplicateError`` with ``failure`` as the
+    message, followed by the command's cleaned stderr.
+    """
     result = run(command)
 
     if result.returncode:

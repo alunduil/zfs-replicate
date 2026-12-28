@@ -31,7 +31,7 @@ class SendSnapshot:
     snapshot: Snapshot
 
     def run(self, context: RunContext) -> None:
-        """Send the snapshot, incremental from its predecessor when it has one."""
+        """Send the snapshot."""
         logger.info("sending snapshot %s", self.snapshot)
         snapshot.send(self.snapshot, context)
         logger.debug("sent snapshot %s", self.snapshot)

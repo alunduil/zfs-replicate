@@ -65,7 +65,7 @@ class _Level(Generic[Key]):
     after: "_Level[Any] | None" = None
 
     def runs(self, tasks: list[Task]) -> list[tuple[Key, list[Task]]]:
-        """Each run of adjacent tasks sharing a key, with that key."""
+        """Split ``tasks`` into runs of adjacent tasks with the same key, each paired with that key."""
         return [(key, list(run)) for key, run in itertools.groupby(tasks, key=self.key)]
 
 

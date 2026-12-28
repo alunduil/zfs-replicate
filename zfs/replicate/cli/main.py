@@ -131,9 +131,9 @@ def main(  # noqa: PLR0913 -- CLI entry point; each argument is a distinct comma
 
 
 def _by_filesystem(snapshots: list[snapshot.Snapshot]) -> dict[FileSystem, list[snapshot.Snapshot]]:
-    """Group snapshots by their filesystem.
+    """Snapshots keyed by filesystem.
 
-    groupby joins only adjacent snapshots. ``zfs list -r`` lists each
-    filesystem's snapshots together, so every filesystem gets one group.
+    ``zfs list -r`` lists each filesystem's snapshots together, so grouping
+    adjacent snapshots gives each filesystem one group.
     """
     return {fs: list(group) for fs, group in itertools.groupby(snapshots, key=lambda s: s.filesystem)}
