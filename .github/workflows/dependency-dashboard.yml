@@ -12,7 +12,7 @@ permissions: {}
 jobs:
   request-renovate-run:
     name: Request a Renovate run
-    uses: alunduil/renovate-config/.github/workflows/request-renovate-run.yml@b708dac2e9e4313ff6b5a0dbeeb189a118de5e0e # main
+    uses: alunduil/renovate-config/.github/workflows/request-renovate-run.yml@b393c661185da00e765f2d82ee4111fd428dab23 # main
     permissions:
       checks: read
       issues: write
