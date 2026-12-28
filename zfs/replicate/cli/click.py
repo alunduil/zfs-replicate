@@ -19,9 +19,7 @@ class EnumChoice(click.Choice[str]):
 
     def convert(self, value: Any, param: Any, ctx: Any) -> Any:
         """Convert string value to Enum value."""
-        if isinstance(value, Enum):
-            value = super().convert(value.name.lower(), param, ctx)
-        else:
-            value = super().convert(value.lower(), param, ctx)
+        name = value.name if isinstance(value, Enum) else value
+        choice = super().convert(name.lower(), param, ctx)
 
-        return next(x for x in self.__enum if x.name.lower() == value.lower())
+        return next(x for x in self.__enum if x.name.lower() == choice.lower())
