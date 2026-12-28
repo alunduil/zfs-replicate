@@ -40,21 +40,12 @@ class Options:
         deliberately absent: ``snapshot._send`` appends it, since only it
         knows the previous snapshot.
         """
-        flags = []
+        switches = (
+            (self.large_block, "-L"),
+            (self.raw, "-w"),
+            (self.embed, "-e"),
+            (self.compressed, "-c"),
+            (self.props, "-p"),
+        )
 
-        if self.large_block:
-            flags.append("-L")
-
-        if self.raw:
-            flags.append("-w")
-
-        if self.embed:
-            flags.append("-e")
-
-        if self.compressed:
-            flags.append("-c")
-
-        if self.props:
-            flags.append("-p")
-
-        return flags
+        return [flag for enabled, flag in switches if enabled]
