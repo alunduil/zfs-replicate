@@ -82,6 +82,7 @@ repos:
       - id: vale
         exclude: '^(styles/|LICENSE$|CODE_OF_CONDUCT\.md$)'
         exclude_types:
+          - dockerfile
           - gitignore
           - ini
           - json
