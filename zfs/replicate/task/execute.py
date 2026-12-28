@@ -1,8 +1,6 @@
 """Task Execution."""
 
-import itertools
-
-from .context import RunContext
+from ..context import RunContext
 from .type import Task
 
 
@@ -16,13 +14,7 @@ def _deepest_first(tasks: list[Task]) -> list[Task]:
     """Tasks reordered so deeper filesystems run first.
 
     zfs destroy is recursive, so taking a parent first would remove children
-    whose own tasks are still queued.  Each filesystem's tasks stay together,
-    in the order generate() produced them.
+    whose own tasks are still queued.  Tasks at the same depth keep the order
+    generate() gave them.
     """
-    by_filesystem = [(fs, list(grouped)) for fs, grouped in itertools.groupby(tasks, key=lambda x: x.filesystem)]
-
-    return [
-        task
-        for _, filesystem_tasks in sorted(by_filesystem, key=lambda pair: pair[0].depth, reverse=True)
-        for task in filesystem_tasks
-    ]
+    return sorted(tasks, key=lambda task: task.filesystem.depth, reverse=True)

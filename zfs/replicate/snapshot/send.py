@@ -2,11 +2,10 @@
 
 from dataclasses import dataclass
 
-from .. import compress, filesystem, process, receive
+from .. import compress, filesystem, process
 from ..command import Command, over_ssh
-from ..compress import Compression
+from ..context import RunContext
 from ..error import ZFSReplicateError
-from ..filesystem import FileSystem
 from ..receive.command import command as receive_command
 from ..send import Options as SendOptions
 from .type import Snapshot
@@ -32,79 +31,46 @@ class Pipeline:
         return [stage for stage in (self.send, self.compress, self.receive) if stage is not None]
 
 
-def send(  # noqa: PLR0913 -- carries the full replication call surface
-    remote: FileSystem,
-    current: Snapshot,
-    *,
-    ssh_command: Command,
-    compression: Compression,
-    send_options: SendOptions,
-    receive_options: receive.Options,
-    previous: Snapshot | None = None,
-) -> None:
-    """Send ZFS Snapshot."""
-    pipeline = _pipeline(
-        remote,
-        current,
-        ssh_command=ssh_command,
-        compression=compression,
-        send_options=send_options,
-        receive_options=receive_options,
-        previous=previous,
-    )
-
-    proc = process.pipeline(*pipeline.stages)
+def send(snapshot: Snapshot, context: RunContext) -> None:
+    """Send ``snapshot``, incremental from its predecessor when it has one."""
+    proc = process.pipeline(*_pipeline(snapshot, context).stages)
 
     _, error = proc.communicate()
 
-    _raise_for_failure(current, proc.returncode, error)
+    _raise_for_failure(snapshot, proc.returncode, error)
 
 
-def _pipeline(  # noqa: PLR0913 -- carries the full replication call surface
-    remote: FileSystem,
-    current: Snapshot,
-    *,
-    ssh_command: Command,
-    compression: Compression,
-    send_options: SendOptions,
-    receive_options: receive.Options,
-    previous: Snapshot | None = None,
-) -> Pipeline:
-    """Assemble the pipeline that replicates ``current`` onto ``remote``, spawning nothing."""
-    send_command = _send(current, previous, options=send_options)
-    destination = filesystem.remote_dataset(remote, current.filesystem)
-    receive = receive_command(destination, receive_options)
+def _pipeline(snapshot: Snapshot, context: RunContext) -> Pipeline:
+    """Assemble the pipeline that replicates ``snapshot``, spawning nothing."""
+    send_command = _send(snapshot, context.send_options)
+    destination = filesystem.remote_dataset(context.remote, snapshot.filesystem)
+    receive = receive_command(destination, context.receive_options)
 
-    commands = compress.command(compression)
+    commands = compress.command(context.compression)
 
     if commands is None:
-        return Pipeline(send=send_command, compress=None, receive=over_ssh(ssh_command, receive))
+        return Pipeline(send=send_command, compress=None, receive=over_ssh(context.ssh_command, receive))
 
     return Pipeline(
         send=send_command,
         compress=commands.compress,
-        receive=over_ssh(ssh_command, commands.decompress, receive),
+        receive=over_ssh(context.ssh_command, commands.decompress, receive),
     )
 
 
-def _raise_for_failure(current: Snapshot, returncode: int, error: bytes) -> None:
+def _raise_for_failure(snapshot: Snapshot, returncode: int, error: bytes) -> None:
     """Raise unless the pipeline succeeded or failed only to create the mountpoint."""
     if not returncode or _MOUNTPOINT_FAILURE in error:
         return
 
-    msg = f"failed to create snapshot: '{current}': {error!r}"
-    raise ZFSReplicateError(msg, current, error)
+    msg = f"failed to create snapshot: '{snapshot}': {error!r}"
+    raise ZFSReplicateError(msg)
 
 
-def _send(
-    current: Snapshot,
-    previous: Snapshot | None = None,
-    *,
-    options: SendOptions,
-) -> Command:
+def _send(snapshot: Snapshot, options: SendOptions) -> Command:
     flags = options.to_flags()
 
-    if previous is not None:
-        flags.extend(["-i", str(previous)])
+    if snapshot.previous is not None:
+        flags.extend(["-i", str(snapshot.previous)])
 
-    return Command.with_empty_env("zfs", "send", *flags, str(current))
+    return Command.with_empty_env("zfs", "send", *flags, str(snapshot))

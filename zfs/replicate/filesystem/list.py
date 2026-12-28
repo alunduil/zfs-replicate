@@ -4,8 +4,6 @@ import re
 
 from .. import process
 from ..command import Command, over_ssh
-from ..error import ZFSReplicateError
-from ..stderr import clean
 from . import type
 from .type import FileSystem
 
@@ -14,15 +12,12 @@ RE_WHITESPACE = re.compile(b"[ \t]+")
 
 def list_filesystems(filesystem: FileSystem, ssh_command: Command) -> list[FileSystem]:
     """List ZFS FileSystem on the remote reachable through ``ssh_command``."""
-    result = process.run(over_ssh(ssh_command, _list(filesystem)))
+    output = process.check_output(
+        over_ssh(ssh_command, _list(filesystem)),
+        failure=f"error encountered while listing filesystems of '{filesystem.name}'",
+    )
 
-    if result.returncode:
-        error = clean(result.stderr)
-
-        msg = f"error encountered while listing filesystems of '{filesystem.name}': {error!r}"
-        raise ZFSReplicateError(msg, filesystem, error)
-
-    return _filesystems(result.stdout)
+    return _filesystems(output)
 
 
 def _list(filesystem: FileSystem) -> Command:

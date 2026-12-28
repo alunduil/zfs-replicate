@@ -2,20 +2,15 @@
 
 from .. import process
 from ..command import Command, over_ssh
-from ..error import ZFSReplicateError
-from ..stderr import clean
 from .type import Snapshot
 
 
 def destroy(snapshot: Snapshot, ssh_command: Command) -> None:
     """Destroy a remote snapshot."""
-    result = process.run(over_ssh(ssh_command, _destroy(snapshot)))
-
-    if result.returncode:
-        error = clean(result.stderr)
-
-        msg = f"unable to destroy snapshot: '{snapshot}': {error!r}"
-        raise ZFSReplicateError(msg, snapshot, error)
+    process.check_output(
+        over_ssh(ssh_command, _destroy(snapshot)),
+        failure=f"unable to destroy snapshot: '{snapshot}'",
+    )
 
 
 def _destroy(snapshot: Snapshot) -> Command:
