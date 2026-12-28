@@ -93,7 +93,7 @@ def _raise_for_failure(current: Snapshot, returncode: int, error: bytes) -> None
         return
 
     msg = f"failed to create snapshot: '{current}': {error!r}"
-    raise ZFSReplicateError(msg, current, error)
+    raise ZFSReplicateError(msg)
 
 
 def _send(

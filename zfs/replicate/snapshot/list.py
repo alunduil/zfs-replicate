@@ -2,9 +2,7 @@
 
 from .. import process
 from ..command import Command, over_ssh
-from ..error import ZFSReplicateError
 from ..filesystem import FileSystem, filesystem
-from ..stderr import clean
 from .type import Snapshot
 
 
@@ -21,15 +19,12 @@ def list_snapshots(
     if ssh_command is not None:
         command = over_ssh(ssh_command, command)
 
-    result = process.run(command)
+    output = process.check_output(
+        command,
+        failure=f"error encountered while listing snapshots of '{filesystem.name}'",
+    )
 
-    if result.returncode:
-        error = clean(result.stderr)
-
-        msg = f"error encountered while listing snapshots of '{filesystem.name}': {error!r}"
-        raise ZFSReplicateError(msg, filesystem, error)
-
-    return _snapshots(result.stdout)
+    return _snapshots(output)
 
 
 def _list(filesystem: FileSystem, recursive: bool) -> Command:

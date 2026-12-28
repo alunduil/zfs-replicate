@@ -41,8 +41,11 @@ for the test suite live in [testing.md](testing.md).
 
 A failure the operator has to see raises `ZFSReplicateError` from
 [`error.py`](../../zfs/replicate/error.py). It inherits `click.ClickException`,
-so `click` prints the message and exits nonzero with no traceback. Context
-arguments after the message are discarded.
+so `click` prints the message and exits nonzero with no traceback.
+
+`process.check_output` runs a command and raises that error when the command
+fails. Call `process.run` only to handle some failures differently, as
+[`filesystem/create.py`](../../zfs/replicate/filesystem/create.py) does.
 
 ## Output
 
