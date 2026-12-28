@@ -1,5 +1,7 @@
 """ZFS Snapshot listing."""
 
+from dataclasses import replace
+
 from .. import process
 from ..command import Command, over_ssh
 from ..filesystem import FileSystem, filesystem
@@ -39,36 +41,26 @@ def _list(filesystem: FileSystem, recursive: bool) -> Command:
 
 def _snapshots(zfs_list_output: bytes) -> list[Snapshot]:
     snapshots = [_snapshot(x) for x in zfs_list_output.split(b"\n") if x != b""]
+    predecessors: list[Snapshot | None] = [None, *snapshots]
 
-    if not snapshots:
-        return snapshots
-
-    snapshots[0] = _add_previous(snapshots[0], None)
-
-    # strict=False is deliberate: the offset slice is one element shorter, and stopping there is
-    # what pairs each snapshot with its predecessor.
-    return [snapshots[0]] + [_add_previous(s, p) for s, p in zip(snapshots[1:], snapshots, strict=False)]
+    # The predecessors run one longer, and zip stops after the last snapshot.
+    return [_add_previous(s, p) for s, p in zip(snapshots, predecessors, strict=False)]
 
 
 def _snapshot(zfs_list_line: bytes) -> Snapshot:
-    name, timestamp = zfs_list_line.split(b"\t")
-    my_filesystem, name = name.split(b"@")
+    full_name, timestamp = zfs_list_line.split(b"\t")
+    filesystem_name, name = full_name.split(b"@")
 
     return Snapshot(
-        filesystem=filesystem(name=my_filesystem.decode("utf-8")),
+        filesystem=filesystem(name=filesystem_name.decode("utf-8")),
         previous=None,
         name=name.decode("utf-8"),
         timestamp=int(timestamp),
     )
 
 
-def _add_previous(snapshot: Snapshot, previous: Snapshot | None = None) -> Snapshot:
+def _add_previous(snapshot: Snapshot, previous: Snapshot | None) -> Snapshot:
     if previous is not None and snapshot.filesystem != previous.filesystem:
         previous = None
 
-    return Snapshot(
-        filesystem=snapshot.filesystem,
-        name=snapshot.name,
-        previous=previous,
-        timestamp=snapshot.timestamp,
-    )
+    return replace(snapshot, previous=previous)
