@@ -55,9 +55,6 @@ issue.
 1. Send your changes in a new pull request describing why you want to make that
    change
 
-If you work with a coding agent, have it read [AGENTS.md](AGENTS.md). It
-summarizes the commands, rules, and module layout.
-
 For small changes, feel free to use the in GitHub editor or skip running the
 tests locally. Tests are double checked in the pull request automatically.
 
@@ -66,6 +63,9 @@ Small change examples:
 * Spelling or grammar fixes
 * Typographical error corrections, space, and formatting changes
 * Comment clean ups
+
+If you work with a coding agent, have it read [AGENTS.md](AGENTS.md), which
+summarizes the commands, rules, and module layout.
 
 ## Work in the dev container
 
