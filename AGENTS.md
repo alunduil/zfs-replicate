@@ -9,13 +9,13 @@ no longer exist locally.
 ## Architecture
 
 The `zfs-replicate` command enters at `zfs.replicate.cli.main:main`, a `click`
-command. It lists the local snapshots, creates the remote filesystem if it's
-missing (even with `--dry-run`), then lists the remote snapshots.
-`task.generate` compares the two lists and plans `Task` objects: create a
-filesystem, send a snapshot, destroy a snapshot, or destroy a filesystem. With
-`--dry-run`, `task.report` prints the plan. Otherwise `task.execute` runs each
-task. Every `zfs` and `ssh` command, from `main` or from a task, spawns through
-`process.py`:
+command. It lists the local snapshots, creates the destination filesystem on
+the remote host if it's missing (even with `--dry-run`), then lists the remote
+snapshots. `task.generate` compares the two lists and plans `Task` objects:
+create a filesystem, send a snapshot, destroy a snapshot, or destroy a
+filesystem. With `--dry-run`, `main` prints the plan that `task.report`
+formats. Otherwise `task.execute` runs each task. Every `zfs` and `ssh`
+command, from `main` or from a task, spawns through `process.py`:
 
 ```text
 cli/main.py --+-> task/generate.py
@@ -32,8 +32,8 @@ pre-commit run --all-files     # lint, format, type-check, and lint prose
 uv run zfs-replicate --help    # list the command's options
 ```
 
-The dev container in `.devcontainer/` provides every tool these commands
-need. `uv` resolves `pyproject.toml` into `uv.lock`.
+The dev container in `.devcontainer/` provides every tool these commands need.
+Declare dependencies in `pyproject.toml`; `uv` regenerates `uv.lock`.
 `.pre-commit-config.yaml` lists every check `pre-commit` runs.
 
 ## Rules
@@ -84,10 +84,10 @@ in the one for its subject:
 | `receive/` | Options and the `zfs receive` command for the receive side |
 | `ssh/` | The SSH transport and its ciphers |
 | `compress/` | Stream compression |
-| `command.py` | The `Command` type and `over_ssh` |
+| `command.py` | The `Command` type, and `over_ssh`, which wraps commands to run on the remote host |
 | `process.py` | Process spawning |
 | `context.py` | `RunContext`, the settings every task receives |
-| `list.py` | List helpers shared across packages |
+| `list.py` | Helpers over Python lists, such as `venn`, shared across packages |
 | `stderr.py` | Cleaning a command's standard error for `ZFSReplicateError` messages |
 | `error.py` | `ZFSReplicateError`, the error the operator sees |
 
