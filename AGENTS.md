@@ -3,7 +3,7 @@
 zfs-replicate is a command-line tool that copies the snapshots of local
 Zettabyte File System (ZFS) data sets to a remote host over SSH. It doesn't
 create snapshots: another tool takes them. zfs-replicate sends the snapshots
-the remote side lacks, and can destroy remote snapshots and filesystems that
+the remote host lacks, and can destroy remote snapshots and filesystems that
 no longer exist locally.
 
 ## Architecture
