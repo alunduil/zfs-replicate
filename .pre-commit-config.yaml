@@ -101,7 +101,7 @@ repos:
         # arbitre lints run: scripts only when shellcheck is on PATH.
         language: python
         additional_dependencies:
-          - arbitre==3.1.0
+          - arbitre==3.2.0
           - shellcheck-py==0.12.0.1
   - repo: https://github.com/renovatebot/pre-commit-hooks
     rev: 45.54.5
