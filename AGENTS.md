@@ -1,45 +1,83 @@
-# Project guide for Claude Code
+# Repository guide for coding agents
 
-## Tool inventory
+zfs-replicate is a command-line tool that copies the snapshots of local
+Zettabyte File System (ZFS) data sets to a remote host over SSH. It doesn't
+create snapshots: another tool takes them, and zfs-replicate sends the ones
+the remote side lacks.
 
-Reach for these before writing a `curl` call, a manual API
-request, or a one-off `Bash` helper.
+## Architecture
 
-- **Dependencies:** `uv`, resolved from `pyproject.toml` into
-  `uv.lock`.
-- **Development shell:** `.devcontainer/`. No `Nix` expressions
-  live here: `nixpkgs` packages `zfs-replicate` upstream, so a
-  local derivation would be a second definition to keep in sync.
-- **Tests:** `pytest` over `zfs_test/`. The conventions it
-  follows, from the class-per-symbol layout and its fixtures to
-  when a property test beats a fixed input, live in
+The `zfs-replicate` command enters at `zfs.replicate.cli.main:main`, a `click`
+command that lists the snapshots on both sides. `task.generate` compares the
+two lists and plans `Task` objects: create a filesystem, send a snapshot,
+destroy a snapshot, or destroy a filesystem. With `--dry-run`, `task.report`
+prints the plan. Otherwise `task.execute` runs each task, and every task
+spawns its `zfs` and `ssh` commands through `process.py`:
+
+```text
+cli/main.py -> task/generate.py -> task/execute.py -> process.py
+```
+
+## Commands
+
+```sh
+uv sync                        # install dependencies into .venv
+uv run pytest                  # run the tests in zfs_test/
+pre-commit run --all-files     # lint, format, type-check, and lint prose
+uv run zfs-replicate --help    # list the command's options
+```
+
+The dev container in `.devcontainer/` provides every tool these need.
+`.pre-commit-config.yaml` lists every check `pre-commit` runs, Vale on
+Markdown included.
+
+## Rules
+
+- Spawn processes only through
+  [`zfs/replicate/process.py`](zfs/replicate/process.py). It's the one module
+  that imports `subprocess`.
+- Build each command as a `Command` argument list. Never pass `shell=True` or
+  build a shell string.
+- Ship new behaviour with tests that follow
   [docs/reference/testing.md](docs/reference/testing.md).
-- **Lint, format, and types:** match `ruff` and `mypy` when
-  writing code. `pre-commit run --all-files` is the canonical
-  local check, and `.pre-commit-config.yaml` lists everything
-  else it gates.
-- **Conventions those tools leave open:**
-  [docs/reference/code-conventions.md](docs/reference/code-conventions.md).
-- **Entry point:** `zfs.replicate.cli.main:main`, installed as
-  `zfs-replicate`.
-- **Session setup:** a `SessionStart` hook already ran `uv sync`
-  and `pre-commit install`. Machine-specific overrides
-  belong in `.claude/settings.local.json`.
-
-## Scope discipline
-
-- Keep one concern per pull request. Revert incidental edits
-  before requesting review.
-- Confirm the scope doesn't overlap a linked or sibling issue.
-  If it might, ask in the issue thread.
-- Milestones don't gate work. `release-please` cuts releases
-  from merged commits, so a later milestone is no reason to
-  defer an issue. An unreleased prerequisite is, and belongs on
+- Leave `CHANGELOG.md` alone. `release-please` writes it from the titles of
+  merged pull requests.
+- Follow [docs/reference/code-conventions.md](docs/reference/code-conventions.md)
+  where `ruff` and `mypy` leave a choice open.
+- Keep one concern per pull request. Revert incidental edits before
+  requesting review.
+- Confirm the scope doesn't overlap a linked or sibling issue. If it might,
+  ask in the issue thread.
+- Milestones don't gate work. An unreleased prerequisite does, and belongs on
   a `blocked-by` edge.
+- Add no `Nix` expressions. `nixpkgs` packages `zfs-replicate`, so a local
+  derivation would be a second definition to keep in sync.
+- When in doubt, ask in the issue or open a draft pull request.
 
-## Commit and pull request conventions
+## Commit messages
 
-Squash merge lands the pull request title as the commit
-message, so the title is the string `release-please` parses for
-the version bump. Both follow
-[CONTRIBUTING.md](CONTRIBUTING.md#commit-messages).
+Commits and pull request titles follow [Conventional Commits] in the dialect
+that [CONTRIBUTING.md](CONTRIBUTING.md#commit-messages) defines. Squash merge
+lands the pull request title as the commit message, so the title is the
+string `release-please` parses for the version bump.
+
+[Conventional Commits]: https://www.conventionalcommits.org/
+
+## Module map
+
+Each package under `zfs/replicate/` owns one subject. Put new code in the
+package for its subject:
+
+| Path | Holds |
+| ---- | ----- |
+| `cli/` | `click` options, logging setup, and the `main` entry point |
+| `task/` | Planning, reporting, and running replication tasks |
+| `snapshot/` | Listing, sending, and destroying snapshots |
+| `filesystem/` | Listing, creating, and destroying filesystems |
+| `send/`, `receive/` | Options for each side of the stream |
+| `ssh/` | The SSH transport and its ciphers |
+| `compress/` | Stream compression |
+| `command.py` | The `Command` type and `over_ssh` |
+| `process.py` | Process spawning |
+| `error.py` | `ZFSReplicateError`, the error the operator sees |
+| `zfs_test/` | Tests, mirroring the `zfs/` layout |

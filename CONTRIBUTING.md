@@ -55,6 +55,9 @@ issue.
 1. Send your changes in a new pull request describing why you want to make that
    change
 
+If you work with a coding agent, point it at [AGENTS.md](AGENTS.md). It
+summarizes these steps, the project's rules, and where new code goes.
+
 For small changes, feel free to use the in GitHub editor or skip running the
 tests locally. Tests are double checked in the pull request automatically.
 
