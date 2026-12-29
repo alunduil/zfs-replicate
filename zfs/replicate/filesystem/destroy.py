@@ -2,20 +2,15 @@
 
 from .. import process
 from ..command import Command, over_ssh
-from ..error import ZFSReplicateError
-from ..stderr import clean
 from .type import FileSystem
 
 
 def destroy(filesystem: FileSystem, ssh_command: Command) -> None:
     """Destroy a remote filesystem."""
-    result = process.run(over_ssh(ssh_command, _destroy(filesystem)))
-
-    if result.returncode:
-        error = clean(result.stderr)
-
-        msg = f"unable to destroy dataset: '{filesystem.dataset}': {error!r}"
-        raise ZFSReplicateError(msg, filesystem, error)
+    process.check_output(
+        over_ssh(ssh_command, _destroy(filesystem)),
+        failure=f"unable to destroy dataset: '{filesystem.dataset}'",
+    )
 
 
 def _destroy(filesystem: FileSystem) -> Command:

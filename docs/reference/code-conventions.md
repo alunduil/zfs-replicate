@@ -41,8 +41,11 @@ for the test suite live in [testing.md](testing.md).
 
 A failure the operator has to see raises `ZFSReplicateError` from
 [`error.py`](../../zfs/replicate/error.py). It inherits `click.ClickException`,
-so `click` prints the message and exits nonzero with no traceback. Context
-arguments after the message are discarded.
+so `click` prints the message and exits nonzero with no traceback.
+
+`process.check_output` runs a command and raises that error when the command
+fails. Use `process.run` instead where a caller tolerates some failures, as
+[`filesystem/create.py`](../../zfs/replicate/filesystem/create.py) does.
 
 ## Output
 
@@ -67,4 +70,5 @@ arguments after the message are discarded.
   variable is the `envvar` of a `click.option`, never an `os.environ` read in a
   library module. `cli/` collapses related values into an options dataclass,
   and that object carries them down to the code that uses them, the way
-  `send.Options` reaches `snapshot.send` through `task.RunContext`.
+  `send.Options` reaches `snapshot.send` inside a
+  [`RunContext`](../../zfs/replicate/context.py).

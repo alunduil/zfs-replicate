@@ -6,6 +6,7 @@ import click
 
 from .. import filesystem, receive, send, snapshot, ssh, task
 from ..compress import Compression
+from ..context import RunContext
 from ..filesystem import FileSystem
 from ..filesystem import filesystem as filesystem_t
 from ..ssh import Cipher
@@ -99,41 +100,49 @@ def main(  # noqa: PLR0913 -- CLI entry point; each argument is a distinct comma
 
     log.logger.info("checking filesystem %s", local_fs.name)
 
-    l_snaps = snapshot.list(local_fs, recursive=recursive)
+    local_snapshots = snapshot.list(local_fs, recursive=recursive)
     # Improvement: exclusions from snapshots to replicate.
 
-    log.logger.info("found %d snapshots on %s", len(l_snaps), local_fs.name)
+    log.logger.info("found %d snapshots on %s", len(local_snapshots), local_fs.name)
 
-    r_filesystem = filesystem.remote_dataset(remote_fs, local_fs)
-    filesystem.create(r_filesystem, ssh_command=ssh_command)
+    remote_dataset = filesystem.remote_dataset(remote_fs, local_fs)
+    filesystem.create(remote_dataset, ssh_command=ssh_command)
 
-    log.logger.info("checking filesystem %s/%s", host, r_filesystem.name)
+    log.logger.info("checking filesystem %s/%s", host, remote_dataset.name)
 
-    r_snaps = snapshot.list(r_filesystem, recursive=recursive, ssh_command=ssh_command)
+    remote_snapshots = snapshot.list(remote_dataset, recursive=recursive, ssh_command=ssh_command)
 
-    log.logger.info("found %d snapshots on %s", len(r_snaps), r_filesystem.name)
+    log.logger.info("found %d snapshots on %s", len(remote_snapshots), remote_dataset.name)
 
-    filesystem_l_snaps = {
-        filesystem: list(l_snaps) for filesystem, l_snaps in itertools.groupby(l_snaps, key=lambda x: x.filesystem)
-    }
-    filesystem_r_snaps = {
-        filesystem: list(r_snaps) for filesystem, r_snaps in itertools.groupby(r_snaps, key=lambda x: x.filesystem)
-    }
-    tasks = task.generate(remote_fs, filesystem_l_snaps, filesystem_r_snaps, follow_delete=follow_delete)
+    tasks = task.generate(
+        remote_fs,
+        _by_filesystem(local_snapshots),
+        _by_filesystem(remote_snapshots),
+        follow_delete=follow_delete,
+    )
 
     # The plan is the point of --dry-run, so print it to stdout on the user's
     # explicit request. Operational progress is on the logger instead.
     if dry_run:
         click.echo(task.report(tasks))
+        return
 
-    if not dry_run:
-        task.execute(
-            tasks,
-            task.RunContext(
-                remote=remote_fs,
-                ssh_command=ssh_command,
-                compression=compression,
-                send_options=send_options,
-                receive_options=receive_options,
-            ),
-        )
+    task.execute(
+        tasks,
+        RunContext(
+            remote=remote_fs,
+            ssh_command=ssh_command,
+            compression=compression,
+            send_options=send_options,
+            receive_options=receive_options,
+        ),
+    )
+
+
+def _by_filesystem(snapshots: list[snapshot.Snapshot]) -> dict[FileSystem, list[snapshot.Snapshot]]:
+    """Snapshots keyed by filesystem.
+
+    ``zfs list -r`` lists each filesystem's snapshots together, so grouping
+    adjacent snapshots gives each filesystem one group.
+    """
+    return {fs: list(group) for fs, group in itertools.groupby(snapshots, key=lambda s: s.filesystem)}

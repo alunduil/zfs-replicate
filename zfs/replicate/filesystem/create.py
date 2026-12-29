@@ -16,16 +16,16 @@ def create(filesystem: FileSystem, ssh_command: Command) -> None:
     """Create a Remote FileSystem."""
     if filesystem.name is None:
         msg = f"refusing to create dataset: '{filesystem.dataset}'"
-        raise ZFSReplicateError(msg, filesystem)
+        raise ZFSReplicateError(msg)
 
     top_level = type.filesystem(name=filesystem.dataset, readonly=filesystem.readonly)
 
-    filesystems = [x.name for x in list_filesystems(top_level, ssh_command=ssh_command)]
+    existing = [x.name for x in list_filesystems(top_level, ssh_command=ssh_command)]
 
     for head in inits(filesystem.name.split("/"))[1:]:
         path = os.path.join(*head)
 
-        if path in filesystems:
+        if path in existing:
             continue
 
         result = process.run(over_ssh(ssh_command, _create(path)))
@@ -37,7 +37,7 @@ def create(filesystem: FileSystem, ssh_command: Command) -> None:
                 return  # Ignore this error.
 
             msg = f"unable to create remote dataset: '{filesystem.dataset}': {error!r}"
-            raise ZFSReplicateError(msg, filesystem, error)
+            raise ZFSReplicateError(msg)
 
 
 def _create(filesystem: str) -> Command:

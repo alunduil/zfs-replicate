@@ -2,7 +2,7 @@
 # Report whether ci.yml tests every CPython release upstream supports and
 # requires-python floors at the oldest of them.
 #
-# Writes `drift=<bool>` to $GITHUB_OUTPUT and a create-an-issue body to
+# Writes `drift=<bool>` to $GITHUB_OUTPUT and an issue body to
 # $ISSUE_FILE. Run from the repository root.
 #
 # Aborts rather than reporting drift when a source will not parse, so a
@@ -71,13 +71,7 @@ drift=false
 
 echo "drift=$drift" >> "$GITHUB_OUTPUT"
 
-# create-an-issue reads the title and labels from front matter.
 {
-  echo "---"
-  echo "title: Supported Python versions out of date"
-  echo "labels:"
-  echo "  - python"
-  echo "---"
   echo "The CI matrix should name every CPython release upstream"
   echo "still supports, and \`requires-python\` should floor at the"
   echo "oldest of them, per the comment above the matrix in"

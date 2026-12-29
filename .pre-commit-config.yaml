@@ -2,8 +2,9 @@
 # See https://pre-commit.com/hooks.html for more hooks
 #
 # Renovate extracts a hook's additional_dependencies only when the entry
-# declares a language, so each pinned hook spells out language: python. The
-# declaration restates the hook's own and builds the same environment.
+# declares a language, so each pinned hook spells out language: python. On a
+# remote hook the declaration restates the hook's own and builds the same
+# environment.
 # Hoisting it into a YAML merge key resolves for pre-commit and leaves
 # Renovate extracting nothing.
 default_install_hook_types:
@@ -30,14 +31,14 @@ repos:
       - id: check-vcs-permalinks
       - id: check-toml
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.8
     hooks:
       - id: ruff-check
         args:
           - --fix
       - id: ruff-format
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.4.1
+    rev: v2.5.0
     hooks:
       - id: mypy
         # click and hypothesis ship py.typed. Without them in the hook's
@@ -51,7 +52,7 @@ repos:
         additional_dependencies:
           - click==8.5.1
           - click-log==0.4.0
-          - hypothesis==6.170.28
+          - hypothesis==6.179.0
           - pytest==9.2.0
           - pytest-mock==3.17.0
   - repo: https://github.com/jendrikseipp/vulture
@@ -59,7 +60,7 @@ repos:
     hooks:
       - id: vulture
   - repo: https://github.com/macisamuele/language-formatters-pre-commit-hooks
-    rev: v2.16.0
+    rev: v2.17.0
     hooks:
       - id: pretty-format-toml
         args: [--autofix]
@@ -76,11 +77,12 @@ repos:
       - id: check-undeclared
       - id: check-unused
   - repo: https://github.com/errata-ai/vale
-    rev: v3.29.0
+    rev: v3.33.1
     hooks:
       - id: vale
         exclude: '^(styles/|LICENSE$|CODE_OF_CONDUCT\.md$)'
         exclude_types:
+          - dockerfile
           - gitignore
           - ini
           - json
@@ -88,12 +90,21 @@ repos:
           - shell
           - toml
           - yaml
-  - repo: https://github.com/jdx/jactionlint
-    rev: v2.7.0
+  # arbitre publishes no pre-commit hooks.
+  - repo: local
     hooks:
-      - id: jactionlint-shellcheck
+      - id: arbitre
+        name: Lint GitHub Actions files
+        entry: arbitre
+        types: [yaml]
+        files: ^(\.github/workflows/|\.github/dependabot\.ya?ml$|(.*/)?action\.ya?ml$)
+        # arbitre lints run: scripts only when shellcheck is on PATH.
+        language: python
+        additional_dependencies:
+          - arbitre==3.1.0
+          - shellcheck-py==0.12.0.1
   - repo: https://github.com/renovatebot/pre-commit-hooks
-    rev: 45.12.1
+    rev: 45.53.0
     hooks:
       - id: renovate-config-validator
         args:

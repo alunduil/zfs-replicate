@@ -8,8 +8,12 @@ MADR
 nixpkgs
 Nygard
 release-please
+sanoid
 semver
+Solaris
 subcommand
 subprocess
 traceback
 Zettabyte
+znapzend
+zrep

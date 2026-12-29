@@ -50,21 +50,13 @@ class TestDestroySnapshot:
 
 
 class TestSendSnapshot:
-    """The task sends incrementally from the snapshot's own predecessor."""
+    """The task reaches the remote through snapshot.send."""
 
-    def test_run_sends_from_the_snapshots_predecessor(self, mocker: MockerFixture) -> None:
-        """run() takes previous from the snapshot, not from the context."""
+    def test_run_sends_its_own_snapshot(self, mocker: MockerFixture) -> None:
+        """run() passes the task's snapshot and the whole context."""
         send_snapshot = mocker.patch.object(snapshot, "send")
         current = Snapshot(filesystem=_FILESYSTEM, name="snap1", previous=_PREVIOUS, timestamp=1)
 
         sut.SendSnapshot(filesystem=_FILESYSTEM, snapshot=current).run(CONTEXT)
 
-        send_snapshot.assert_called_once_with(
-            CONTEXT.remote,
-            current,
-            ssh_command=CONTEXT.ssh_command,
-            compression=CONTEXT.compression,
-            send_options=CONTEXT.send_options,
-            receive_options=CONTEXT.receive_options,
-            previous=_PREVIOUS,
-        )
+        send_snapshot.assert_called_once_with(current, CONTEXT)

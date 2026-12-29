@@ -64,6 +64,10 @@ class _Level(Generic[Key]):
     key: Callable[[Task], Key]
     after: "_Level[Any] | None" = None
 
+    def runs(self, tasks: list[Task]) -> list[tuple[Key, list[Task]]]:
+        """Split ``tasks`` into runs of adjacent tasks with the same key, each paired with that key."""
+        return [(key, list(run)) for key, run in itertools.groupby(tasks, key=self.key)]
+
 
 _SNAPSHOTS = _Level(name="snapshot", limit=13, key=_snapshot)
 _ACTIONS = _Level(name="action", limit=4, key=_action, after=_SNAPSHOTS)
@@ -72,7 +76,7 @@ _FILESYSTEMS = _Level(name="filesystem", limit=6, key=lambda task: task.filesyst
 
 def report(tasks: list[Task]) -> str:
     """Pretty printed report on given Tasks."""
-    filesystems = [(filesystem, list(tasks)) for filesystem, tasks in itertools.groupby(tasks, key=_FILESYSTEMS.key)]
+    filesystems = _FILESYSTEMS.runs(tasks)
 
     if len(filesystems) > _FILESYSTEMS.limit:
         return _counts(_FILESYSTEMS, tasks)
@@ -86,49 +90,40 @@ def _report_filesystem(filesystems: list[tuple[FileSystem, list[Task]]]) -> str:
     for filesystem, tasks in filesystems:
         output += f"\nfilesystem: {filesystem.name}\n"
 
-        actions = [(action, list(tasks)) for action, tasks in itertools.groupby(tasks, key=_ACTIONS.key)]
+        actions = _ACTIONS.runs(tasks)
 
         if len(actions) > _ACTIONS.limit:
             output += _counts(_ACTIONS, tasks, indentation="    ")
         else:
-            output += _report_action(actions, indentation=" - ")
+            output += _report_action(actions)
 
     return output
 
 
-def _report_action(actions: list[tuple[Action, list[Task]]], indentation: str = "") -> str:
+def _report_action(actions: list[tuple[Action, list[Task]]]) -> str:
     output = ""
 
     for action, tasks in actions:
-        output += f"{indentation}action: {action}\n"
+        output += f" - action: {action}\n"
 
-        snapshots = [
-            (snapshot, list(tasks))
-            for snapshot, tasks in itertools.groupby(tasks, key=_SNAPSHOTS.key)
-            if snapshot is not None
-        ]
+        snapshots = [snapshot for snapshot, _ in _SNAPSHOTS.runs(tasks) if snapshot is not None]
 
         if len(snapshots) > _SNAPSHOTS.limit:
-            output += _counts(_SNAPSHOTS, tasks, indentation="   " + indentation)
+            output += _counts(_SNAPSHOTS, tasks, indentation="    - ")
         else:
-            output += _report_snapshot(snapshots, indentation="   " + indentation)
+            output += _report_snapshot(snapshots)
 
     return output
 
 
-def _report_snapshot(snapshots: list[tuple[Snapshot, list[Task]]], indentation: str = "") -> str:
-    output = "\n".join([f"{indentation}snapshot: {s}" for s, _ in snapshots])
-
-    if output:
-        output += "\n"
-
-    return output
+def _report_snapshot(snapshots: list[Snapshot]) -> str:
+    return "".join(f"    - snapshot: {snapshot}\n" for snapshot in snapshots)
 
 
 def _counts(level: _Level[Any], tasks: list[Task], indentation: str = "") -> str:
-    group = {level.key(x) for x in tasks}
+    keys = {level.key(task) for task in tasks}
 
-    output = f"{indentation}{level.name}:{len(group)}\n"
+    output = f"{indentation}{level.name}:{len(keys)}\n"
 
     if level.after is not None:
         output += _counts(level.after, tasks, indentation=indentation)

@@ -4,9 +4,9 @@ import logging
 from dataclasses import dataclass
 
 from .. import filesystem, snapshot
+from ..context import RunContext
 from ..filesystem import FileSystem
 from ..snapshot import Snapshot
-from .context import RunContext
 
 logger = logging.getLogger(__name__)
 
@@ -31,17 +31,9 @@ class SendSnapshot:
     snapshot: Snapshot
 
     def run(self, context: RunContext) -> None:
-        """Send the snapshot, incremental from its predecessor when it has one."""
+        """Send the snapshot."""
         logger.info("sending snapshot %s", self.snapshot)
-        snapshot.send(
-            context.remote,
-            self.snapshot,
-            ssh_command=context.ssh_command,
-            compression=context.compression,
-            send_options=context.send_options,
-            receive_options=context.receive_options,
-            previous=self.snapshot.previous,
-        )
+        snapshot.send(self.snapshot, context)
         logger.debug("sent snapshot %s", self.snapshot)
 
 

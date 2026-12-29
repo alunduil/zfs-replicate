@@ -10,11 +10,8 @@ import subprocess
 from typing import IO
 
 from .command import Command
-
-STDOUT = subprocess.STDOUT
-PIPE = subprocess.PIPE
-DEVNULL = subprocess.DEVNULL
-Popen = subprocess.Popen
+from .error import ZFSReplicateError
+from .stderr import clean
 
 # None means "inherit the parent's stream"; an int is a file descriptor or one
 # of PIPE/DEVNULL/STDOUT; an IO wires one process's stream to another's.
@@ -61,17 +58,27 @@ def pipeline(first: Command, *rest: Command) -> "subprocess.Popen[bytes]":
     return proc
 
 
-def run(
-    command: Command,
-    stdin: Stream = subprocess.PIPE,
-    stdout: Stream = subprocess.PIPE,
-    stderr: Stream = subprocess.PIPE,
-) -> "subprocess.CompletedProcess[bytes]":
+def run(command: Command) -> "subprocess.CompletedProcess[bytes]":
     """Run ``command`` to completion and return its captured result."""
-    with open(command, stdin=stdin, stdout=stdout, stderr=stderr) as proc:
+    with open(command) as proc:
         output, error = proc.communicate()
 
     return subprocess.CompletedProcess(command.argv, proc.returncode, output, error)
+
+
+def check_output(command: Command, failure: str) -> bytes:
+    """Run ``command`` and return its stdout.
+
+    A failed command raises ``ZFSReplicateError`` with ``failure`` as the
+    message, followed by the command's cleaned stderr.
+    """
+    result = run(command)
+
+    if result.returncode:
+        msg = f"{failure}: {clean(result.stderr)!r}"
+        raise ZFSReplicateError(msg)
+
+    return result.stdout
 
 
 def _detach(stream: IO[bytes] | None) -> None:

@@ -19,12 +19,13 @@ class Snapshot:
         return f"{self.filesystem.name}@{self.name}"
 
     def __eq__(self, other: object) -> bool:
-        """Equality of Snapshots."""
-        if other is None:
-            return False
+        """Equality of Snapshots.
 
+        A non-Snapshot operand, ``None`` included, gets ``NotImplemented`` so
+        Python falls back to identity and the comparison is ``False``.
+        """
         if not isinstance(other, Snapshot):
-            raise NotImplementedError
+            return NotImplemented
 
         return same_filesystem(self.filesystem, other.filesystem) and self._key() == other._key()
 

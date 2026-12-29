@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Post-create hook for the dev container. Installs Python deps,
-# pre-commit hooks, and Vale (the linter previously provided by the
-# unmaintained ghcr.io/shinepukur/devcontainer-features/vale feature).
+# Prepares a new dev container for work on the project.
 set -euo pipefail
 
-# 1) Project Python dependencies.
+# 1) Project tools and Python dependencies.
+mise install
 uv sync
 
 # 2) Install the pre-commit hook into the local clone.
@@ -13,7 +12,7 @@ pre-commit install
 # 3) Vale linter. The release tarball names carry a bare version while the
 #    upstream tags are v-prefixed, hence extractVersion.
 # renovate: datasource=github-releases depName=errata-ai/vale extractVersion=^v(?<version>.+)$
-VALE_VERSION="3.29.0"
+VALE_VERSION="3.33.1"
 VALE_ARCH="64-bit"
 VALE_TARBALL="vale_${VALE_VERSION}_Linux_${VALE_ARCH}.tar.gz"
 VALE_URL="https://github.com/errata-ai/vale/releases/download/v${VALE_VERSION}/${VALE_TARBALL}"

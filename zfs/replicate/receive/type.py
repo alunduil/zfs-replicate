@@ -23,16 +23,8 @@ class Options:
         Each ``-o`` property is two tokens (``"-o"`` then ``"key=value"``) so
         the value stays a single argument no matter what it contains.
         """
-        flags = []
-
-        if self.force:
-            flags.append("-F")
-
-        if self.no_mount:
-            flags.append("-u")
-
-        if self.resume:
-            flags.append("-s")
+        switches = ((self.force, "-F"), (self.no_mount, "-u"), (self.resume, "-s"))
+        flags = [flag for enabled, flag in switches if enabled]
 
         for key, value in self.properties.items():
             flags.extend(["-o", f"{key}={value}"])
