@@ -12,10 +12,11 @@ The `zfs-replicate` command enters at `zfs.replicate.cli.main:main`, a `click`
 command. It lists the local snapshots, creates the destination filesystem on
 the remote host if it's missing (even with `--dry-run`), then lists the remote
 snapshots. `task.generate` compares the two lists and plans `Task` objects:
-create a filesystem, send a snapshot, destroy a snapshot, or destroy a
-filesystem. With `--dry-run`, `main` prints the plan that `task.report`
-formats. Otherwise `task.execute` runs each task. Every `zfs` and `ssh`
-command, from `main` or from a task, spawns through `process.py`:
+create a remote filesystem for each local one the remote host lacks, send a
+snapshot, destroy a snapshot, or destroy a filesystem. With `--dry-run`,
+`main` prints the plan that `task.report` formats. Otherwise `task.execute`
+runs each task. Every `zfs` and `ssh` command, from `main` or from a task,
+spawns through `process.py`:
 
 ```text
 cli/main.py --+-> task/generate.py
@@ -33,7 +34,7 @@ uv run zfs-replicate --help    # list the command's options
 ```
 
 The dev container in `.devcontainer/` provides every tool these commands need.
-Declare dependencies in `pyproject.toml`; `uv` regenerates `uv.lock`.
+Declare dependencies in `pyproject.toml`, and let `uv` regenerate `uv.lock`.
 `.pre-commit-config.yaml` lists every check `pre-commit` runs.
 
 ## Rules
@@ -80,8 +81,8 @@ in the one for its subject:
 | `task/` | Planning, reporting, and running replication tasks |
 | `snapshot/` | Listing, sending, and destroying snapshots |
 | `filesystem/` | Listing, creating, and destroying filesystems |
-| `send/` | Options for the send side of the stream |
-| `receive/` | Options and the `zfs receive` command for the receive side |
+| `send/` | Options for the `zfs send` side of the replication stream |
+| `receive/` | Options and the `zfs receive` command for the receiving side |
 | `ssh/` | The SSH transport and its ciphers |
 | `compress/` | Stream compression |
 | `command.py` | The `Command` type, and `over_ssh`, which wraps commands to run on the remote host |
