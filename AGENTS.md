@@ -8,14 +8,16 @@ the remote side lacks.
 ## Architecture
 
 The `zfs-replicate` command enters at `zfs.replicate.cli.main:main`, a `click`
-command that lists the snapshots on both sides. `task.generate` compares the
-two lists and plans `Task` objects: create a filesystem, send a snapshot,
+command. It creates the remote data set if it's missing, even with
+`--dry-run`, then lists the snapshots on both sides. `task.generate` compares
+the two lists and plans `Task` objects: create a filesystem, send a snapshot,
 destroy a snapshot, or destroy a filesystem. With `--dry-run`, `task.report`
-prints the plan. Otherwise `task.execute` runs each task, and every task
-spawns its `zfs` and `ssh` commands through `process.py`:
+prints the plan. Otherwise `task.execute` runs each task. Every `zfs` and `ssh`
+command, from `main` or from a task, spawns through `process.py`:
 
 ```text
-cli/main.py -> task/generate.py -> task/execute.py -> process.py
+cli/main.py -> task/generate.py -+-> task/report.py   (--dry-run)
+                                 +-> task/execute.py -> process.py
 ```
 
 ## Commands
@@ -27,7 +29,9 @@ pre-commit run --all-files     # lint, format, type-check, and lint prose
 uv run zfs-replicate --help    # list the command's options
 ```
 
-The dev container in `.devcontainer/` provides every tool these need.
+Reach for these before writing a `curl` call or a one-off script. `uv`
+resolves `pyproject.toml` into `uv.lock`, and the dev container in
+`.devcontainer/` provides every tool these need.
 `.pre-commit-config.yaml` lists every check `pre-commit` runs, Vale on
 Markdown included.
 
@@ -35,21 +39,22 @@ Markdown included.
 
 - Spawn processes only through
   [`zfs/replicate/process.py`](zfs/replicate/process.py). It's the one module
-  that imports `subprocess`.
+  in `zfs/` that imports `subprocess`.
 - Build each command as a `Command` argument list. Never pass `shell=True` or
   build a shell string.
 - Ship new behaviour with tests that follow
   [docs/reference/testing.md](docs/reference/testing.md).
-- Leave `CHANGELOG.md` alone. `release-please` writes it from the titles of
-  merged pull requests.
+- Leave `CHANGELOG.md` alone. `release-please` writes it from the commits on
+  `main`.
 - Follow [docs/reference/code-conventions.md](docs/reference/code-conventions.md)
   where `ruff` and `mypy` leave a choice open.
 - Keep one concern per pull request. Revert incidental edits before
   requesting review.
 - Confirm the scope doesn't overlap a linked or sibling issue. If it might,
   ask in the issue thread.
-- Milestones don't gate work. An unreleased prerequisite does, and belongs on
-  a `blocked-by` edge.
+- Milestones don't gate work. `release-please` cuts releases from merged
+  commits, so a later milestone is no reason to defer an issue. An unreleased
+  prerequisite is, and belongs on a `blocked-by` edge.
 - Add no `Nix` expressions. `nixpkgs` packages `zfs-replicate`, so a local
   derivation would be a second definition to keep in sync.
 - When in doubt, ask in the issue or open a draft pull request.
@@ -74,10 +79,17 @@ package for its subject:
 | `task/` | Planning, reporting, and running replication tasks |
 | `snapshot/` | Listing, sending, and destroying snapshots |
 | `filesystem/` | Listing, creating, and destroying filesystems |
-| `send/`, `receive/` | Options for each side of the stream |
+| `send/` | Options for the send side of the stream |
+| `receive/` | Options and the `zfs receive` command for the receive side |
 | `ssh/` | The SSH transport and its ciphers |
 | `compress/` | Stream compression |
 | `command.py` | The `Command` type and `over_ssh` |
 | `process.py` | Process spawning |
+| `context.py` | `RunContext`, the settings every task receives |
+| `list.py` | List helpers shared across packages |
+| `stderr.py` | Cleaning a command's standard error for messages |
 | `error.py` | `ZFSReplicateError`, the error the operator sees |
-| `zfs_test/` | Tests, mirroring the `zfs/` layout |
+
+Tests live under `zfs_test/`, which mirrors `zfs/` with `_test` appended to
+each path segment, as
+[docs/reference/testing.md](docs/reference/testing.md) describes.
