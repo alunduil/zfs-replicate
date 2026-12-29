@@ -10,13 +10,13 @@ no longer exist locally.
 
 The `zfs-replicate` command enters at `zfs.replicate.cli.main:main`, a `click`
 command. It lists the local snapshots, creates the destination filesystem on
-the remote host if it's missing (even with `--dry-run`), then lists the remote
-snapshots. `task.generate` compares the two lists and plans `Task` objects:
-create a remote filesystem for each local one the remote host lacks, send a
-snapshot, destroy a snapshot, or destroy a filesystem. With `--dry-run`,
-`main` prints the plan that `task.report` formats. Otherwise `task.execute`
-runs each task. Every `zfs` and `ssh` command, from `main` or from a task,
-runs through `process.py`:
+the remote host if that filesystem is missing (even with `--dry-run`), then
+lists the remote snapshots. `task.generate` compares the two lists and plans
+`Task` objects: create a remote filesystem for each local one the remote host
+lacks, send a snapshot, destroy a snapshot, or destroy a filesystem. With
+`--dry-run`, `main` prints the plan that `task.report` formats. Otherwise
+`task.execute` runs each task. Every `zfs` and `ssh` command, from `main` or
+from a task, runs through `process.py`:
 
 ```text
 cli/main.py --+-> task/generate.py
