@@ -16,7 +16,7 @@ create a remote filesystem for each local one the remote host lacks, send a
 snapshot, destroy a snapshot, or destroy a filesystem. With `--dry-run`,
 `main` prints the plan that `task.report` formats. Otherwise `task.execute`
 runs each task. Every `zfs` and `ssh` command, from `main` or from a task,
-spawns through `process.py`:
+runs through `process.py`:
 
 ```text
 cli/main.py --+-> task/generate.py
@@ -64,9 +64,9 @@ Declare dependencies in `pyproject.toml`, and let `uv` regenerate `uv.lock`.
 ## Commit messages
 
 Commits and pull request titles follow [Conventional Commits] in the dialect
-that [CONTRIBUTING.md](CONTRIBUTING.md#commit-messages) defines. Squash merge
-lands the pull request title as the commit message, so the title is the
-string `release-please` parses for the version bump.
+that [CONTRIBUTING.md](CONTRIBUTING.md#commit-messages) defines. Write each
+pull request title as its commit message: squash merge lands the title on
+`main`, where `release-please` parses it for the version bump.
 
 [Conventional Commits]: https://www.conventionalcommits.org/
 
