@@ -2,22 +2,25 @@
 
 zfs-replicate is a command-line tool that copies the snapshots of local
 Zettabyte File System (ZFS) data sets to a remote host over SSH. It doesn't
-create snapshots: another tool takes them, and zfs-replicate sends the ones
-the remote side lacks.
+create snapshots: another tool takes them. zfs-replicate sends the snapshots
+the remote side lacks, and can destroy remote snapshots and filesystems that
+no longer exist locally.
 
 ## Architecture
 
 The `zfs-replicate` command enters at `zfs.replicate.cli.main:main`, a `click`
-command. It creates the remote data set if it's missing, even with
-`--dry-run`, then lists the snapshots on both sides. `task.generate` compares
+command. It lists the local snapshots, creates the remote filesystem if it's
+missing (even with `--dry-run`), then lists the remote snapshots.
+`task.generate` compares
 the two lists and plans `Task` objects: create a filesystem, send a snapshot,
 destroy a snapshot, or destroy a filesystem. With `--dry-run`, `task.report`
 prints the plan. Otherwise `task.execute` runs each task. Every `zfs` and `ssh`
 command, from `main` or from a task, spawns through `process.py`:
 
 ```text
-cli/main.py -> task/generate.py -+-> task/report.py   (--dry-run)
-                                 +-> task/execute.py -> process.py
+cli/main.py -+-> task/generate.py
+              +-> task/report.py    (--dry-run)
+              +-> task/execute.py -> process.py
 ```
 
 ## Commands
@@ -29,11 +32,10 @@ pre-commit run --all-files     # lint, format, type-check, and lint prose
 uv run zfs-replicate --help    # list the command's options
 ```
 
-Reach for these before writing a `curl` call or a one-off script. `uv`
-resolves `pyproject.toml` into `uv.lock`, and the dev container in
-`.devcontainer/` provides every tool these need.
-`.pre-commit-config.yaml` lists every check `pre-commit` runs, Vale on
-Markdown included.
+Use these commands to set up, test, and check a change. `uv` resolves
+`pyproject.toml` into `uv.lock`, and the dev container in `.devcontainer/`
+provides every tool these commands need. `.pre-commit-config.yaml` lists
+every check `pre-commit` runs.
 
 ## Rules
 
@@ -50,14 +52,15 @@ Markdown included.
   where `ruff` and `mypy` leave a choice open.
 - Keep one concern per pull request. Revert incidental edits before
   requesting review.
-- Confirm the scope doesn't overlap a linked or sibling issue. If it might,
-  ask in the issue thread.
+- Confirm the scope doesn't overlap a linked or sibling issue.
 - Milestones don't gate work. `release-please` cuts releases from merged
   commits, so a later milestone is no reason to defer an issue. An unreleased
-  prerequisite is, and belongs on a `blocked-by` edge.
-- Add no `Nix` expressions. `nixpkgs` packages `zfs-replicate`, so a local
-  derivation would be a second definition to keep in sync.
-- When in doubt, ask in the issue or open a draft pull request.
+  prerequisite is a reason to defer: record it as a `blocked-by` link between
+  the issues.
+- Keep Nix packaging in the upstream `nixpkgs` derivation. A copy here would
+  be a second definition to keep in sync.
+- When in doubt about scope or approach, ask in the issue thread or open a
+  draft pull request.
 
 ## Commit messages
 
@@ -91,5 +94,4 @@ package for its subject:
 | `error.py` | `ZFSReplicateError`, the error the operator sees |
 
 Tests live under `zfs_test/`, which mirrors `zfs/` with `_test` appended to
-each path segment, as
-[docs/reference/testing.md](docs/reference/testing.md) describes.
+each path segment.

@@ -88,8 +88,9 @@ properties on the replica, see
 
 Contributions are welcome as issues or pull requests. [CONTRIBUTING] explains
 how to set up a development environment and what a pull request needs.
-Everyone taking part follows the [Code of Conduct]. Coding agents start from
-[AGENTS.md], which summarizes the commands, rules, and module layout.
+Everyone taking part follows the [Code of Conduct]. If you work with a coding
+agent, have it read [AGENTS.md], which summarizes the commands, rules, and
+module layout.
 
 ## Licence
 
