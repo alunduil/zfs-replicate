@@ -4,7 +4,8 @@
     "github>alunduil/renovate-config",
     "github>alunduil/renovate-config:automerge-minor",
     "github>alunduil/renovate-config:automerge-workflow-majors",
-    ":automergeDigest"
+    ":automergeDigest",
+    "github>alunduil/renovate-config:automerge-devcontainer"
   ],
   "packageRules": [
     {
