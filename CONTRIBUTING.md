@@ -64,6 +64,9 @@ Small change examples:
 * Typographical error corrections, space, and formatting changes
 * Comment clean ups
 
+If you work with a coding agent, have it read [AGENTS.md](AGENTS.md), which
+summarizes the commands, rules, and module layout.
+
 ## Work in the dev container
 
 The [dev container](.devcontainer/devcontainer.json) includes the project's
@@ -140,35 +143,29 @@ issue a major-version bump regardless of `<type>`.
 
 ### Allowed types
 
-| Type       | When to use it                                                     | release-please bump | Example                                                              |
-| ---------- | ------------------------------------------------------------------ | ------------------- | -------------------------------------------------------------------- |
-| `feat`     | New user-visible capability                                        | minor               | `feat(send): support --resume for interrupted snapshots`             |
-| `fix`      | Bug fix                                                            | patch               | `fix(executor): close ssh transport on early exit`                   |
-| `perf`     | Performance improvement with no functional change                  | patch               | `perf(send): pipeline mbuffer between local and remote zfs`          |
-| `refactor` | Internal change with no functional or performance impact           | none                | `refactor(cli): extract argument parsing into its own module`        |
-| `docs`     | Documentation only                                                 | none                | `docs: clarify --recursive flag in README`                           |
-| `test`     | Adding or fixing tests                                             | none                | `test(executor): cover the timeout-vs-cancel branch`                 |
-| `build`    | Build system, packaging, or dependency updates                     | none                | `build(deps): bump cryptography to 44.0.1`                           |
-| `ci`       | CI configuration                                                   | none                | `ci: run pytest on Python 3.13`                                      |
-| `chore`    | Maintenance with no source impact                                  | none                | `chore: regenerate CHANGELOG`                                        |
-| `revert`   | Revert of a previous commit                                        | matches reverted    | `revert: feat(send): support --resume for interrupted snapshots`     |
+| Type       | When to use it                                           | release-please bump | Example                                                         |
+| ---------- | -------------------------------------------------------- | ------------------- | --------------------------------------------------------------- |
+| `feat`     | New user-visible capability                              | minor               | `feat(cli): add --raw / --no-raw to zfs send`                   |
+| `fix`      | Bug fix                                                  | patch               | `fix(report): name dry-run actions in plain words`              |
+| `perf`     | Performance improvement with no functional change        | patch               | `perf(snapshot): pipeline mbuffer between local and remote zfs` |
+| `refactor` | Internal change with no functional or performance impact | none                | `refactor(task): split Task into a discriminated union`         |
+| `docs`     | Documentation only                                       | none                | `docs: clarify --recursive flag in README`                      |
+| `test`     | Adding or fixing tests                                   | none                | `test(task): pin that execute() runs every task in order`       |
+| `build`    | Build system, packaging, or dependency updates           | none                | `build(deps): bump cryptography to 44.0.1`                      |
+| `ci`       | CI configuration                                         | none                | `ci: run pytest on Python 3.13`                                 |
+| `chore`    | Maintenance with no source impact                        | none                | `chore: add README names to the vale vocabulary`                |
+| `revert`   | Revert of a previous commit                              | matches reverted    | `revert: feat(cli): add --raw / --no-raw to zfs send`           |
 
 A commit that introduces a breaking change uses the type that best describes the change
 and adds the `!` marker, regardless of which bump that type would normally produce.
 
 ### Scope policy
 
-Scope is **optional**. When the change touches a single module, use the module name in
-parentheses. The scopes currently in active use:
-
-- `send` - `zfs/send.py` and adjacent send-pipeline code
-- `cli` - argparse plumbing and entry points
-- `executor` - subprocess / SSH wrappers
-- `ci` - anything under `.github/workflows/`
-- `docs` - README, CONTRIBUTING, this file
-- `deps` - paired with `build:` for dependency bumps (`build(deps): ...`)
-
-Add new scopes when they earn it; a one-off edit in a module isn't a new scope.
+Scope is **optional**. Name the package or module under `zfs/replicate/` that
+the change touches, such as `cli`, `task`, or `snapshot`. A documentation-only
+change names the file, such as `agents` or `contributing`. A dependency update
+pairs `deps` with `build:` or `chore:`, as in `build(deps): ...`. Leave the scope
+off when a change spans several of these.
 
 ### Breaking changes
 

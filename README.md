@@ -88,7 +88,9 @@ properties on the replica, see
 
 Contributions are welcome as issues or pull requests. [CONTRIBUTING] explains
 how to set up a development environment and what a pull request needs.
-Everyone taking part follows the [Code of Conduct].
+Everyone taking part follows the [Code of Conduct]. If you work with a coding
+agent, have it read [AGENTS.md], which summarizes the commands, rules, and
+module layout.
 
 ## Licence
 
@@ -98,6 +100,7 @@ under the terms of the `BSD-2-Clause` licence. See the [LICENSE] for details.
 zfs-replicate began as a fork of FreeNAS's [autorepl.py], so the LICENSE
 carries the iXsystems, Inc. copyright.
 
+[AGENTS.md]: https://github.com/alunduil/zfs-replicate/blob/main/AGENTS.md
 [autorepl.py]: https://github.com/truenas/middleware/blob/9cebb519bf4c6dc0c76b9ef00a82a9e82a54d724/gui/tools/autorepl.py
 [CHANGELOG]: https://github.com/alunduil/zfs-replicate/blob/main/CHANGELOG.md
 [Code of Conduct]: https://github.com/alunduil/zfs-replicate/blob/main/CODE_OF_CONDUCT.md
