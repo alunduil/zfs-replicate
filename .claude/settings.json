@@ -1,4 +1,18 @@
 {
+  "extraKnownMarketplaces": {
+    "alunduil": {
+      "source": {
+        "source": "github",
+        "repo": "alunduil/agent-plugins"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "docs@alunduil": true,
+    "prek@alunduil": true,
+    "renovate@alunduil": true,
+    "vale@alunduil": true
+  },
   "permissions": {
     "allow": [
       "Bash(uv run pytest:*)",

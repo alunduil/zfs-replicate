@@ -27,7 +27,7 @@ jobs:
 
   fix-renovate-hooks:
     name: Fix hooks on the Renovate branch
-    uses: alunduil/renovate-config/.github/workflows/fix-renovate-hooks.yml@9c02392af6658f52fa5cec7a62405a3d103da3c8 # main
+    uses: alunduil/renovate-config/.github/workflows/fix-renovate-hooks.yml@f4b42e77f1ae453e77d20388375405990d95ed1f # main
     permissions:
       contents: read
       id-token: write
@@ -132,7 +132,7 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+      - uses: amannn/action-semantic-pull-request@b0fd9c20aede61f407aa35cbbc880859a51ceac5 # v6.1.5
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
