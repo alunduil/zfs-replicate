@@ -1,13 +1,9 @@
 """ZFs FileSystem List."""
 
-import re
-
 from .. import process
 from ..command import Command, over_ssh
 from . import type
 from .type import FileSystem
-
-RE_WHITESPACE = re.compile(b"[ \t]+")
 
 
 def list_filesystems(filesystem: FileSystem, ssh_command: Command) -> list[FileSystem]:
@@ -31,6 +27,6 @@ def _filesystems(zfs_list_output: bytes) -> list[FileSystem]:
 
 
 def _filesystem(zfs_list_line: bytes) -> FileSystem:
-    name, readonly = RE_WHITESPACE.sub(b" ", zfs_list_line).split(b" ")
+    name, readonly = zfs_list_line.split(b"\t")
 
     return type.filesystem(name=name.decode("utf-8"), readonly=readonly == b"on")
