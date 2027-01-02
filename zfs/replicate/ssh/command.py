@@ -1,12 +1,30 @@
 """SSH Command Generator."""
 
+from collections.abc import Sequence
+
 from ..command import Command
 from .cipher import Cipher
 
 
-def command(cipher: Cipher, user: str, key_file: str, port: int, host: str) -> Command:
-    """Generate ssh commandline invocation."""
+def command(  # noqa: PLR0913 -- each argument maps to a distinct ssh setting
+    cipher: Cipher,
+    user: str,
+    key_file: str,
+    port: int,
+    host: str,
+    *,
+    overrides: Sequence[tuple[str, str]] = (),
+) -> Command:
+    """Generate ssh commandline invocation.
+
+    Each ``(key, value)`` pair in ``overrides`` becomes ``-o Key=value`` placed
+    before the built-in defaults.  OpenSSH keeps the first value it sees for a
+    setting, so an override wins and omitted settings retain their defaults.
+    """
     options: list[str] = []
+
+    for key, value in overrides:
+        options.extend(["-o", f"{key}={value}"])
 
     if cipher == Cipher.FAST:
         options.extend(
